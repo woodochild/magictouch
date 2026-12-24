@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>奧術覺醒 6.0：元素共鳴 3D WebAR</title>
+  <title>奧術覺醒 6.1：元素共鳴 3D WebAR</title>
   <link rel="icon" href="data:," />
 
   <!-- Tailwind CSS -->
@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
 
-  <!-- MediaPipe Hands CDN (only initialized in AR Gesture mode) -->
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous" defer></script>
+  <!-- MediaPipe Hands CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
   <style>
     * {
@@ -248,12 +248,14 @@
       <!-- 右上：狀態徽章 + 工具鍵 -->
       <div class="flex flex-col items-end gap-1 pointer-events-auto">
         <div class="flex items-center gap-1">
+          <button id="toggleHandsBtn" class="hidden arcane-panel rounded-xl px-2 py-1 text-[11px] font-bold text-emerald-300 cursor-pointer" title="手勢感測開關">🖐️ 開</button>
           <button id="switchCamBtn" class="hidden arcane-panel rounded-xl px-2 py-1 text-[11px] font-bold text-amber-200 cursor-pointer" title="切換鏡頭">🔄</button>
+          <button id="bgmBtn" class="arcane-panel rounded-xl px-2 py-1 text-xs cursor-pointer" title="背景配樂開關">🎵</button>
           <button id="vibeBtn" class="arcane-panel rounded-xl px-2 py-1 text-xs cursor-pointer" title="震動開關">📳</button>
           <button id="muteBtn" class="arcane-panel rounded-xl px-2 py-1 text-xs cursor-pointer" title="音效開關">🔊</button>
           <button id="pauseBtn" class="arcane-panel rounded-xl px-2.5 py-1 text-[11px] font-bold text-purple-200 cursor-pointer">⏸ 暫停</button>
         </div>
-        <div class="arcane-panel rounded-xl px-2 py-1 flex items-center gap-1.5 max-w-[155px] sm:max-w-[200px]">
+        <div class="arcane-panel rounded-xl px-2 py-1 flex items-center gap-1.5 max-w-[165px] sm:max-w-[215px]">
           <span id="gestureIcon" class="text-sm sm:text-base leading-none">✨</span>
           <span id="gestureLabel" class="text-[10px] sm:text-xs font-bold text-cyan-300 truncate">待機中</span>
         </div>
@@ -351,24 +353,24 @@
 
   <!-- 開始畫面 Overlay -->
   <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/88 backdrop-blur-md overflow-y-auto">
-    <div class="arcane-panel rounded-3xl max-w-3xl w-full p-5 sm:p-7 text-center my-auto">
+    <div class="arcane-panel rounded-3xl max-w-3xl w-full p-5 sm:p-6 text-center my-auto">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-[11px] font-bold tracking-wider mb-2">
-        <span>✨ 6.0 元素共鳴</span>
+        <span>✨ 6.1 元素共鳴</span>
         <span class="text-purple-400">•</span>
-        <span>Blender 3D 雕刻魔法</span>
+        <span>AR 雙手發光手勢</span>
         <span class="text-purple-400">•</span>
-        <span>GLSL 流動著色器</span>
+        <span>電影級立體音效重製</span>
       </div>
 
       <h1 class="font-fantasy text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-400 to-cyan-300 mb-1.5">
-        奧術覺醒 6.0：元素共鳴
+        奧術覺醒 6.1：元素共鳴
       </h1>
       <p class="text-slate-300 text-xs sm:text-sm mb-3">
-        10 波緊湊暗黑戰役（含中 Boss 與雙階段魔龍皇）＋破關無盡深淵！觸發<strong class="text-amber-300">元素反應</strong>、狙擊<strong class="text-rose-300">發光弱點</strong>、施放真 3D 隕石雨！
+        伸出雙手即刻浮現<strong class="text-cyan-300">發光奧術手勢骨架</strong>！比手槍射擊、握拳完美格擋、揮手彈反、三段結印召喚真 3D 隕石雨，同時支援觸控混合操作！
       </p>
 
       <!-- 個人戰績紀錄列 -->
-      <div id="recordBar" class="grid grid-cols-3 gap-2 mb-3.5 text-center">
+      <div id="recordBar" class="grid grid-cols-3 gap-2 mb-3 text-center">
         <div class="bg-slate-900/75 border border-slate-700/60 rounded-xl py-1.5 px-2">
           <div class="text-[10px] text-slate-400">最高分</div>
           <div id="recBestScore" class="text-sm font-black text-amber-300 tabular-nums">0</div>
@@ -383,19 +385,20 @@
         </div>
       </div>
 
-      <!-- 元素反應與核心機制速覽 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4 text-left">
-        <div class="bg-slate-900/85 border border-orange-500/40 rounded-2xl p-2.5">
-          <div class="font-black text-orange-300 text-xs sm:text-sm">🔥 元素共鳴 Combo</div>
+      <!-- AR 手勢與元素共鳴速覽 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3.5 text-left">
+        <div class="bg-slate-900/85 border border-cyan-400/40 rounded-2xl p-2.5">
+          <div class="font-black text-cyan-300 text-xs sm:text-sm">🖐️ AR 雙手手勢施法（含發光骨架）</div>
           <div class="text-[11px] text-slate-300 mt-1 leading-relaxed">
-            <strong class="text-amber-200">火+冰</strong> 融化 1.85x 暴擊 • <strong class="text-cyan-200">冰+雷</strong> 超導破盾<br/>
-            <strong class="text-orange-200">火+風</strong> 烈焰龍捲 • <strong class="text-indigo-200">雷+風</strong> 雷暴氣旋
+            <strong class="text-orange-200">👉 食指手槍</strong> 開火（雙手可雙持！）• <strong class="text-sky-200">✊ 握拳</strong> 舉盾蓄力<br/>
+            <strong class="text-yellow-200">⚔️ 快揮手</strong> 斬擊彈反 • <strong class="text-amber-200">✊➔✌️➔🖐️</strong> 結印放隕石雨
           </div>
         </div>
-        <div class="bg-slate-900/85 border border-sky-400/40 rounded-2xl p-2.5">
-          <div class="font-black text-sky-300 text-xs sm:text-sm">⚔️ 弱點狙擊 • 完美格擋 • 彈反</div>
+        <div class="bg-slate-900/85 border border-orange-500/40 rounded-2xl p-2.5">
+          <div class="font-black text-orange-300 text-xs sm:text-sm">🔥 元素共鳴 Combo ＋ 弱點暴擊</div>
           <div class="text-[11px] text-slate-300 mt-1 leading-relaxed">
-            慢拖瞄準發光弱點觸發 <strong class="text-yellow-300">CRIT 2x</strong>；快速滑動揮劍彈反金球；受擊瞬間舉盾觸發 <strong class="text-sky-200">JUST GUARD</strong>！
+            <strong class="text-amber-200">火+冰</strong> 融化暴擊 • <strong class="text-cyan-200">冰+雷</strong> 超導破盾 • <strong class="text-orange-200">火/雷+風</strong> 變身龍捲<br/>
+            瞄準發光弱點 <strong class="text-yellow-300">CRIT 2x</strong>，受擊瞬間舉盾觸發 <strong class="text-sky-200">JUST GUARD</strong>！
           </div>
         </div>
       </div>
@@ -403,10 +406,10 @@
       <!-- 鏡頭與模式選項 -->
       <div class="flex flex-wrap items-center justify-center gap-2 mb-3.5">
         <button id="selectRearCam" class="px-3 py-1 rounded-xl text-xs font-bold bg-purple-600/85 border border-purple-300 text-white cursor-pointer transition">
-          📷 後鏡頭 AR
+          📷 預設：後鏡頭 AR
         </button>
         <button id="selectFrontCam" class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-800/80 border border-slate-600 text-slate-300 cursor-pointer transition">
-          🤳 前鏡頭 AR
+          🤳 切換前鏡頭 AR
         </button>
         <button id="toggleEndlessBtn" class="hidden px-3 py-1 rounded-xl text-xs font-bold bg-amber-600/30 border border-amber-400/70 text-amber-200 cursor-pointer transition">
           ♾️ 無盡深淵模式：關
@@ -415,19 +418,15 @@
 
       <div id="cameraErrorBox" class="hidden mb-3 p-3 rounded-xl bg-rose-950/85 border border-rose-500/50 text-rose-200 text-xs"></div>
 
-      <!-- 三大遊玩模式入口 -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button id="startFallbackBtn" class="btn-magic px-4 py-3 rounded-2xl font-bold text-white text-sm cursor-pointer flex flex-col items-center justify-center gap-0.5">
-          <span class="text-base">🌌 奧術神殿模式</span>
-          <span class="text-[10px] text-white/85 font-normal">免鏡頭 • 60 FPS 最流暢</span>
+      <!-- 雙主入口：AR 預設即開啟雙手手勢（且可隨時觸控／一鍵暫停手勢） -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="startArGestureBtn" class="btn-magic px-5 py-3.5 rounded-2xl font-bold text-white text-sm sm:text-base cursor-pointer flex flex-col items-center justify-center gap-0.5">
+          <span>✨ 開啟 3D AR 手勢魔戰</span>
+          <span class="text-[10px] text-white/90 font-normal">雙手手勢追蹤＋發光骨架（同時支援觸控）</span>
         </button>
-        <button id="startArTouchBtn" class="btn-ar-touch px-4 py-3 rounded-2xl font-bold text-white text-sm cursor-pointer flex flex-col items-center justify-center gap-0.5">
-          <span class="text-base">📷 AR 實景觸控</span>
-          <span class="text-[10px] text-white/85 font-normal">手機推薦 • 省電不手痠</span>
-        </button>
-        <button id="startArGestureBtn" class="btn-secondary px-4 py-3 rounded-2xl font-bold text-purple-100 text-sm cursor-pointer flex flex-col items-center justify-center gap-0.5">
-          <span class="text-base">🖐️ AR 雙手手勢</span>
-          <span class="text-[10px] text-slate-300 font-normal">手槍雙持 • 結印大招</span>
+        <button id="startFallbackBtn" class="btn-secondary px-5 py-3.5 rounded-2xl font-bold text-purple-100 text-sm sm:text-base cursor-pointer flex flex-col items-center justify-center gap-0.5">
+          <span>🌌 3D 奧術神殿模式（免鏡頭）</span>
+          <span class="text-[10px] text-slate-300 font-normal">純 3D 星界場景 • 滑鼠／觸控 60 FPS</span>
         </button>
       </div>
     </div>
@@ -618,15 +617,28 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 2. 多層次立體程序化音效引擎 (Cinematic Web Audio)
+    // 2. 電影級立體聲程序化音效引擎 (ArcaneAudioEngine 2.0)
+    //    - 真實合成 1.8 秒立體聲大教堂殘響 (ConvolverNode)
+    //    - 粉紅噪聲 (風/火/冰霧) + 棕噪聲 (深沉爆炸/遠雷) + 類比柔飽和 (WaveShaper)
+    //    - FM 琉璃冰晶、金屬刀鳴彈反、Combo 音樂升調、左右聲道空間定位、暗黑奇幻 BGM
     // ---------------------------------------------------------------------------
-    class CinematicAudio {
+    class ArcaneAudioEngine {
       constructor() {
         this.ctx = null;
         this.master = null;
-        this.delayNode = null;
-        this.noiseBuffer = null;
+        this.sfxBus = null;
+        this.reverbSend = null;
+        this.convolver = null;
+        this.saturator = null;
+        this.pinkBuffer = null;
+        this.brownBuffer = null;
         this.muted = false;
+        this.bgmEnabled = true;
+        this.bgmGain = null;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        this.bgmRunning = false;
+        this.lastHitTime = 0;
       }
 
       init() {
@@ -634,376 +646,610 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
           this.ctx = new AudioCtx();
+          const now = this.ctx.currentTime;
 
+          // 主壓縮器防止爆音並增添電影貼耳厚實感
           const comp = this.ctx.createDynamicsCompressor();
-          comp.threshold.setValueAtTime(-14, this.ctx.currentTime);
-          comp.ratio.setValueAtTime(6, this.ctx.currentTime);
+          comp.threshold.setValueAtTime(-16, now);
+          comp.knee.setValueAtTime(18, now);
+          comp.ratio.setValueAtTime(4.5, now);
+          comp.attack.setValueAtTime(0.004, now);
+          comp.release.setValueAtTime(0.18, now);
           comp.connect(this.ctx.destination);
 
           this.master = this.ctx.createGain();
-          this.master.gain.setValueAtTime(0.82, this.ctx.currentTime);
+          this.master.gain.setValueAtTime(this.muted ? 0 : 0.88, now);
           this.master.connect(comp);
 
-          this.delayNode = this.ctx.createDelay();
-          this.delayNode.delayTime.setValueAtTime(0.11, this.ctx.currentTime);
-          const fb = this.ctx.createGain();
-          fb.gain.setValueAtTime(0.24, this.ctx.currentTime);
-          const lpf = this.ctx.createBiquadFilter();
-          lpf.type = 'lowpass';
-          lpf.frequency.setValueAtTime(2200, this.ctx.currentTime);
-          const wet = this.ctx.createGain();
-          wet.gain.setValueAtTime(0.2, this.ctx.currentTime);
+          // 柔類比飽和器（讓低頻與爆炸圓潤不刺耳）
+          this.saturator = this.ctx.createWaveShaper();
+          const curve = new Float32Array(256);
+          for (let i = 0; i < 256; i++) {
+            const x = (i / 128) - 1;
+            curve[i] = Math.tanh(x * 1.45);
+          }
+          this.saturator.curve = curve;
 
-          this.delayNode.connect(lpf);
-          lpf.connect(fb);
-          fb.connect(this.delayNode);
-          lpf.connect(wet);
-          wet.connect(this.master);
+          // 溫暖高頻微滾降，去除廉價刺耳尖刺
+          const warmth = this.ctx.createBiquadFilter();
+          warmth.type = 'lowpass';
+          warmth.frequency.setValueAtTime(11500, now);
 
-          const len = this.ctx.sampleRate * 2;
-          this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const data = this.noiseBuffer.getChannelData(0);
-          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          this.sfxBus = this.ctx.createGain();
+          this.sfxBus.gain.setValueAtTime(0.95, now);
+          this.sfxBus.connect(this.saturator);
+          this.saturator.connect(warmth);
+          warmth.connect(this.master);
+
+          // 合成 1.85 秒立體聲大教堂／星界神殿空間殘響 (Impulse Response)
+          const sr = this.ctx.sampleRate;
+          const irLen = Math.floor(sr * 1.85);
+          const irBuf = this.ctx.createBuffer(2, irLen, sr);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = irBuf.getChannelData(ch);
+            let lp = 0;
+            for (let i = 0; i < irLen; i++) {
+              const t = i / irLen;
+              const env = Math.pow(1 - t, 2.75) * (i < 900 ? (i / 900) : 1);
+              const w = (Math.random() * 2 - 1);
+              lp = lp * 0.72 + w * 0.28; // 高頻自然阻尼
+              d[i] = lp * env * 0.55;
+            }
+          }
+          this.convolver = this.ctx.createConvolver();
+          this.convolver.buffer = irBuf;
+
+          const revFilter = this.ctx.createBiquadFilter();
+          revFilter.type = 'bandpass';
+          revFilter.frequency.setValueAtTime(1350, now);
+          revFilter.Q.setValueAtTime(0.55, now);
+
+          this.reverbSend = this.ctx.createGain();
+          this.reverbSend.gain.setValueAtTime(0.32, now);
+          this.reverbSend.connect(this.convolver);
+          this.convolver.connect(revFilter);
+          revFilter.connect(this.master);
+
+          // BGM 專屬匯流排
+          this.bgmGain = this.ctx.createGain();
+          this.bgmGain.gain.setValueAtTime(this.bgmEnabled ? 0.22 : 0, now);
+          this.bgmGain.connect(this.master);
+
+          // 預建 3 秒粉紅噪聲（自然風聲／火焰／水氣）與棕噪聲（厚重雷鳴／爆炸）
+          const nLen = sr * 3;
+          this.pinkBuffer = this.ctx.createBuffer(1, nLen, sr);
+          this.brownBuffer = this.ctx.createBuffer(1, nLen, sr);
+          const pink = this.pinkBuffer.getChannelData(0);
+          const brown = this.brownBuffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, lastBr = 0;
+          for (let i = 0; i < nLen; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            pink[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+            b6 = white * 0.115926;
+
+            lastBr = (lastBr + 0.025 * white) / 1.025;
+            brown[i] = Math.max(-1, Math.min(1, lastBr * 3.4));
+          }
         }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       }
 
       toggleMute() {
         this.muted = !this.muted;
+        if (this.ctx && this.master) {
+          this.master.gain.setTargetAtTime(this.muted ? 0 : 0.88, this.ctx.currentTime, 0.03);
+        }
         return this.muted;
       }
 
-      connectOut(node, wet = true) {
-        node.connect(this.master);
-        if (wet && this.delayNode) node.connect(this.delayNode);
+      toggleBGM() {
+        this.bgmEnabled = !this.bgmEnabled;
+        if (this.ctx && this.bgmGain) {
+          this.bgmGain.gain.setTargetAtTime(this.bgmEnabled ? 0.22 : 0, this.ctx.currentTime, 0.15);
+        }
+        return this.bgmEnabled;
       }
 
-      playFireball(isMega = false) {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const dur = isMega ? 0.72 : 0.25;
-        const sub = this.ctx.createOscillator();
-        const sg = this.ctx.createGain();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(isMega ? 115 : 170, now);
-        sub.frequency.exponentialRampToValueAtTime(isMega ? 28 : 52, now + dur);
-        sg.gain.setValueAtTime(isMega ? 0.52 : 0.24, now);
-        sg.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        sub.connect(sg);
-        this.connectOut(sg, false);
-        sub.start(now); sub.stop(now + dur + 0.02);
+      // 暗黑奇幻星界氛圍 BGM（D 小調五聲音階深沉鋪底＋空靈豎琴脈動）
+      startBGM() {
+        this.init();
+        if (!this.ctx || this.bgmRunning) return;
+        this.bgmRunning = true;
+        const scale = [146.83, 174.61, 220.0, 261.63, 293.66, 329.63, 349.23, 440.0]; // D minor arcane
+        const bassRoots = [73.42, 65.41, 58.27, 65.41]; // D2, C2, Bb1, C2
 
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const bpf = this.ctx.createBiquadFilter();
-        bpf.type = 'bandpass'; bpf.Q.setValueAtTime(1.5, now);
-        bpf.frequency.setValueAtTime(isMega ? 950 : 1500, now);
-        bpf.frequency.exponentialRampToValueAtTime(160, now + dur);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(isMega ? 0.42 : 0.2, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        noise.connect(bpf); bpf.connect(ng);
-        this.connectOut(ng, true);
-        noise.start(now); noise.stop(now + dur + 0.02);
+        const tick = () => {
+          if (!this.bgmRunning || !this.ctx) return;
+          if (!this.muted && this.bgmEnabled && state.running && !state.paused) {
+            const now = this.ctx.currentTime;
+            const isBoss = monsters.some(m => m.isBoss);
+            const step = this.bgmStep++;
+
+            // 每 8 拍一次深沉弦樂低音鋪底
+            if (step % 8 === 0) {
+              const root = bassRoots[Math.floor(step / 8) % bassRoots.length];
+              [root, root * 1.5].forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const lpf = this.ctx.createBiquadFilter();
+                const g = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                lpf.type = 'lowpass';
+                lpf.frequency.setValueAtTime(isBoss ? 480 : 320, now);
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(idx === 0 ? 0.34 : 0.16, now + 0.6);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 3.4);
+                osc.connect(lpf); lpf.connect(g);
+                g.connect(this.bgmGain);
+                g.connect(this.reverbSend);
+                osc.start(now); osc.stop(now + 3.5);
+              });
+            }
+
+            // 空靈星界豎琴撥弦（Boss 戰加快張力）
+            if (isBoss || step % 2 === 0) {
+              const noteIdx = (step * 3 + (step % 5)) % scale.length;
+              const freq = scale[noteIdx] * (step % 7 === 0 ? 2 : 1);
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(isBoss ? 0.11 : 0.08, now + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+              osc.connect(g);
+              g.connect(this.bgmGain);
+              g.connect(this.reverbSend);
+              osc.start(now); osc.stop(now + 1.2);
+            }
+
+            // Boss 戰深沉戰鼓心跳
+            if (isBoss && step % 2 === 0) {
+              const drum = this.ctx.createOscillator();
+              const dg = this.ctx.createGain();
+              drum.type = 'sine';
+              drum.frequency.setValueAtTime(98, now);
+              drum.frequency.exponentialRampToValueAtTime(36, now + 0.18);
+              dg.gain.setValueAtTime(0.28, now);
+              dg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+              drum.connect(dg); dg.connect(this.bgmGain);
+              drum.start(now); drum.stop(now + 0.24);
+            }
+          }
+          this.bgmTimer = setTimeout(tick, monsters.some(m => m.isBoss) ? 310 : 420);
+        };
+        tick();
       }
 
-      playExplosion(big = false) {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const dur = big ? 0.78 : 0.32;
-        const sub = this.ctx.createOscillator();
-        const sg = this.ctx.createGain();
-        sub.type = 'triangle';
-        sub.frequency.setValueAtTime(big ? 92 : 138, now);
-        sub.frequency.exponentialRampToValueAtTime(22, now + dur);
-        sg.gain.setValueAtTime(big ? 0.58 : 0.28, now);
-        sg.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        sub.connect(sg);
-        this.connectOut(sg, false);
-        sub.start(now); sub.stop(now + dur + 0.02);
-
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const lpf = this.ctx.createBiquadFilter();
-        lpf.type = 'lowpass';
-        lpf.frequency.setValueAtTime(big ? 1200 : 850, now);
-        lpf.frequency.exponentialRampToValueAtTime(85, now + dur);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(big ? 0.45 : 0.22, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        noise.connect(lpf); lpf.connect(ng);
-        this.connectOut(ng, true);
-        noise.start(now); noise.stop(now + dur + 0.02);
+      stopBGM() {
+        this.bgmRunning = false;
+        if (this.bgmTimer) { clearTimeout(this.bgmTimer); this.bgmTimer = null; }
       }
 
-      playReaction(kind = 'melt') {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const chords = {
-          melt: [523.25, 783.99, 1046.5],
-          superconduct: [659.25, 987.77, 1318.5],
-          inferno: [392.0, 587.33, 880.0],
-          storm: [440.0, 659.25, 1174.66]
-        }[kind] || [523.25, 783.99];
-        chords.forEach((f, i) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = i === 0 ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(f, now + i * 0.03);
-          osc.frequency.exponentialRampToValueAtTime(f * 1.12, now + 0.35 + i * 0.03);
-          g.gain.setValueAtTime(0.18 / (i + 1), now + i * 0.03);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.42 + i * 0.03);
-          osc.connect(g);
-          this.connectOut(g, true);
-          osc.start(now + i * 0.03); osc.stop(now + 0.45 + i * 0.03);
-        });
-      }
-
-      playCrit() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [1046.5, 1567.98].forEach((f, i) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, now + i * 0.02);
-          g.gain.setValueAtTime(0.16, now + i * 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          osc.connect(g); this.connectOut(g, true);
-          osc.start(now + i * 0.02); osc.stop(now + 0.24);
-        });
-      }
-
-      playLightning() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const hpf = this.ctx.createBiquadFilter();
-        hpf.type = 'highpass'; hpf.frequency.setValueAtTime(1900, now);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.3, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        noise.connect(hpf); hpf.connect(ng); this.connectOut(ng, true);
-        noise.start(now); noise.stop(now + 0.22);
-
-        const osc = this.ctx.createOscillator();
-        const og = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.32);
-        og.gain.setValueAtTime(0.22, now);
-        og.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-        osc.connect(og); this.connectOut(og, true);
-        osc.start(now); osc.stop(now + 0.36);
-      }
-
-      playSlash(isParry = false) {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const bpf = this.ctx.createBiquadFilter();
-        bpf.type = 'bandpass';
-        bpf.frequency.setValueAtTime(2600, now);
-        bpf.frequency.exponentialRampToValueAtTime(420, now + 0.16);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.26, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        noise.connect(bpf); bpf.connect(ng); this.connectOut(ng, true);
-        noise.start(now); noise.stop(now + 0.2);
-
-        if (isParry) {
-          [880, 1318.5, 1760].forEach((freq, i) => {
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = i === 0 ? 'triangle' : 'sine';
-            osc.frequency.setValueAtTime(freq, now);
-            g.gain.setValueAtTime(0.24 / (i + 1), now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
-            osc.connect(g); this.connectOut(g, true);
-            osc.start(now); osc.stop(now + 0.55);
-          });
+      // 輔助：建立帶左右聲道定位與空間殘響的輸出節點
+      route(node, reverbAmt = 0.25, pan = 0) {
+        let out = node;
+        if (typeof this.ctx.createStereoPanner === 'function' && Math.abs(pan) > 0.02) {
+          const p = this.ctx.createStereoPanner();
+          p.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), this.ctx.currentTime);
+          node.connect(p);
+          out = p;
+        }
+        out.connect(this.sfxBus);
+        if (reverbAmt > 0 && this.reverbSend) {
+          const rg = this.ctx.createGain();
+          rg.gain.setValueAtTime(reverbAmt, this.ctx.currentTime);
+          out.connect(rg);
+          rg.connect(this.reverbSend);
         }
       }
 
-      playShieldBreak() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [1480, 1980, 2640].forEach((f, idx) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, now + idx * 0.025);
-          osc.frequency.exponentialRampToValueAtTime(f * 0.5, now + 0.34);
-          g.gain.setValueAtTime(0.18, now + idx * 0.025);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-          osc.connect(g); this.connectOut(g, true);
-          osc.start(now + idx * 0.025); osc.stop(now + 0.38);
-        });
-        this.playExplosion(false);
+      jitter(base, pct = 0.06) {
+        return base * (1 + (Math.random() * 2 - 1) * pct);
       }
 
-      playIceShard() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [1720, 2340].forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now);
-          osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.13);
-          g.gain.setValueAtTime(0.12 / (i + 1), now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-          osc.connect(g); this.connectOut(g, true);
-          osc.start(now); osc.stop(now + 0.16);
-        });
+      // 輔助：FM 琉璃／金屬清脆泛音鐘聲
+      playFMBell(freq, modRatio, modDepth, dur, vol, reverb = 0.4, pan = 0, delay = 0) {
+        const now = this.ctx.currentTime + delay;
+        const car = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const env = this.ctx.createGain();
+
+        car.type = 'sine';
+        mod.type = 'sine';
+        car.frequency.setValueAtTime(freq, now);
+        mod.frequency.setValueAtTime(freq * modRatio, now);
+        modGain.gain.setValueAtTime(modDepth, now);
+        modGain.gain.exponentialRampToValueAtTime(1, now + dur * 0.55);
+
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(vol, now + 0.006);
+        env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        mod.connect(modGain);
+        modGain.connect(car.frequency);
+        car.connect(env);
+        this.route(env, reverb, pan);
+
+        car.start(now); mod.start(now);
+        car.stop(now + dur + 0.02); mod.stop(now + dur + 0.02);
       }
 
-      playIceShatter() {
+      // 🔥 熾焰火球／煉獄流星：深沉低音拳擊感＋溫暖火焰呼嘯＋火星爆裂
+      playFireball(isMega = false, pan = 0) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const hpf = this.ctx.createBiquadFilter();
-        hpf.type = 'highpass'; hpf.frequency.setValueAtTime(3200, now);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.22, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        noise.connect(hpf); hpf.connect(ng); this.connectOut(ng, true);
-        noise.start(now); noise.stop(now + 0.17);
-      }
+        const dur = isMega ? 0.85 : 0.30;
 
-      playTornado() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
+        // 1. 紮實低頻推進 Punch
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(this.jitter(isMega ? 128 : 155), now);
+        sub.frequency.exponentialRampToValueAtTime(isMega ? 30 : 44, now + (isMega ? 0.45 : 0.14));
+        sg.gain.setValueAtTime(0.001, now);
+        sg.gain.linearRampToValueAtTime(isMega ? 0.62 : 0.34, now + 0.008);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        sub.connect(sg);
+        this.route(sg, isMega ? 0.25 : 0.08, pan);
+        sub.start(now); sub.stop(now + dur + 0.02);
+
+        // 2. 溫暖火焰呼嘯（棕噪聲帶通掃頻，絕不刺耳）
+        const fire = this.ctx.createBufferSource();
+        fire.buffer = isMega ? this.brownBuffer : this.pinkBuffer;
+        fire.playbackRate.setValueAtTime(this.jitter(1.0, 0.08), now);
         const bpf = this.ctx.createBiquadFilter();
-        bpf.type = 'bandpass'; bpf.Q.setValueAtTime(2.6, now);
-        bpf.frequency.setValueAtTime(280, now);
-        bpf.frequency.exponentialRampToValueAtTime(1150, now + 0.35);
-        bpf.frequency.exponentialRampToValueAtTime(320, now + 0.85);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.35, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-        noise.connect(bpf); bpf.connect(ng); this.connectOut(ng, true);
-        noise.start(now); noise.stop(now + 0.92);
+        bpf.type = 'bandpass'; bpf.Q.setValueAtTime(1.1, now);
+        bpf.frequency.setValueAtTime(isMega ? 720 : 980, now);
+        bpf.frequency.exponentialRampToValueAtTime(175, now + dur);
+        const fg = this.ctx.createGain();
+        fg.gain.setValueAtTime(0.001, now);
+        fg.gain.linearRampToValueAtTime(isMega ? 0.52 : 0.26, now + 0.025);
+        fg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        fire.connect(bpf); bpf.connect(fg);
+        this.route(fg, isMega ? 0.42 : 0.2, pan);
+        fire.start(now, Math.random() * 1.5, dur + 0.03);
       }
 
+      // 💥 爆炸衝擊：電影級低音墜落＋厚重棕噪聲轟鳴
+      playExplosion(big = false, pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = big ? 1.05 : 0.42;
+
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(this.jitter(big ? 105 : 135), now);
+        sub.frequency.exponentialRampToValueAtTime(24, now + (big ? 0.55 : 0.22));
+        sg.gain.setValueAtTime(0.001, now);
+        sg.gain.linearRampToValueAtTime(big ? 0.68 : 0.36, now + 0.006);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        sub.connect(sg);
+        this.route(sg, big ? 0.3 : 0.12, pan);
+        sub.start(now); sub.stop(now + dur + 0.03);
+
+        const rumble = this.ctx.createBufferSource();
+        rumble.buffer = this.brownBuffer;
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(big ? 920 : 680, now);
+        lpf.frequency.exponentialRampToValueAtTime(65, now + dur);
+        const rg = this.ctx.createGain();
+        rg.gain.setValueAtTime(0.001, now);
+        rg.gain.linearRampToValueAtTime(big ? 0.58 : 0.3, now + 0.012);
+        rg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        rumble.connect(lpf); lpf.connect(rg);
+        this.route(rg, big ? 0.52 : 0.26, pan);
+        rumble.start(now, Math.random() * 1.2, dur + 0.04);
+      }
+
+      // 🧊 冰晶長矛：清澈 FM 琉璃冰晶＋寒氣破空
+      playIceShard(pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const base = this.jitter(1420, 0.09);
+        this.playFMBell(base, 2.756, 360, 0.24, 0.14, 0.45, pan, 0);
+        this.playFMBell(base * 1.5, 2.0, 180, 0.18, 0.08, 0.4, pan, 0.02);
+
+        const now = this.ctx.currentTime;
+        const air = this.ctx.createBufferSource();
+        air.buffer = this.pinkBuffer;
+        const hpf = this.ctx.createBiquadFilter();
+        hpf.type = 'bandpass'; hpf.frequency.setValueAtTime(3400, now); hpf.Q.setValueAtTime(2.0, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        air.connect(hpf); hpf.connect(g);
+        this.route(g, 0.22, pan);
+        air.start(now, Math.random(), 0.14);
+      }
+
+      // ❄️ 冰晶碎裂：多顆交錯晶體清脆炸裂
+      playIceShatter(pan = 0) {
+        if (this.muted || !this.ctx) return;
+        [2150, 2860, 3620].forEach((f, i) => {
+          this.playFMBell(this.jitter(f, 0.1), 2.41, 420, 0.18, 0.085, 0.42, pan + (i - 1) * 0.15, i * 0.018);
+        });
+      }
+
+      // ⚡ 九霄天雷：三連高壓電弧爆裂＋遙遠深沉雷鳴（完全去除刺耳鋸齒波！）
+      playLightning(pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // 1. 三段高壓電弧清脆爆閃
+        [0, 0.026, 0.062].forEach((offset, idx) => {
+          const snap = this.ctx.createBufferSource();
+          snap.buffer = this.pinkBuffer;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(this.jitter(2900 - idx * 450, 0.12), now + offset);
+          bp.Q.setValueAtTime(2.4, now + offset);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now + offset);
+          g.gain.linearRampToValueAtTime(0.36 - idx * 0.07, now + offset + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.075);
+          snap.connect(bp); bp.connect(g);
+          this.route(g, 0.45, pan);
+          snap.start(now + offset, Math.random() * 1.5, 0.09);
+        });
+
+        // 2. 高壓等離子 FM 電流閃鳴
+        this.playFMBell(this.jitter(680, 0.08), 3.14, 920, 0.22, 0.12, 0.38, pan, 0);
+
+        // 3. 厚實低頻滾雷尾音
+        const thunder = this.ctx.createBufferSource();
+        thunder.buffer = this.brownBuffer;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(460, now);
+        lp.frequency.exponentialRampToValueAtTime(72, now + 0.65);
+        const tg = this.ctx.createGain();
+        tg.gain.setValueAtTime(0.001, now);
+        tg.gain.linearRampToValueAtTime(0.45, now + 0.03);
+        tg.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+        thunder.connect(lp); lp.connect(tg);
+        this.route(tg, 0.55, pan);
+        thunder.start(now, Math.random(), 0.72);
+      }
+
+      // 🌪️ 狂風龍捲：雙聲道 LFO 盤旋颶風呼嘯
+      playTornado(pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = 1.25;
+
+        const wind = this.ctx.createBufferSource();
+        wind.buffer = this.pinkBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.Q.setValueAtTime(3.2, now);
+        bp.frequency.setValueAtTime(240, now);
+        bp.frequency.exponentialRampToValueAtTime(920, now + 0.45);
+        bp.frequency.exponentialRampToValueAtTime(300, now + dur);
+
+        // LFO 讓風聲呈現真實旋轉脈動
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        lfo.frequency.setValueAtTime(4.8, now);
+        lfoGain.gain.setValueAtTime(160, now);
+        lfo.connect(lfoGain); lfoGain.connect(bp.frequency);
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.46, now + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        wind.connect(bp); bp.connect(g);
+        this.route(g, 0.5, pan);
+        wind.start(now, Math.random(), dur + 0.04);
+        lfo.start(now); lfo.stop(now + dur + 0.04);
+      }
+
+      // ⚔️ 新月劍氣 & 經典金屬彈反 CLANG!
+      playSlash(isParry = false, pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // 俐落空氣劈裂聲
+        const sw = this.ctx.createBufferSource();
+        sw.buffer = this.pinkBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.Q.setValueAtTime(1.8, now);
+        bp.frequency.setValueAtTime(3200, now);
+        bp.frequency.exponentialRampToValueAtTime(480, now + 0.17);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.32, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        sw.connect(bp); bp.connect(g);
+        this.route(g, 0.3, pan);
+        sw.start(now, Math.random(), 0.21);
+
+        // 劍鋒微鳴
+        this.playFMBell(this.jitter(1960, 0.05), 1.62, 220, 0.18, 0.07, 0.35, pan, 0);
+
+        if (isParry) {
+          // 經典魂系／日系動作遊戲「鏘！」金屬彈反共鳴＋低音震波
+          this.playFMBell(1174.66, 2.756, 780, 0.68, 0.22, 0.65, pan, 0);
+          this.playFMBell(1760.0, 1.5, 420, 0.58, 0.16, 0.65, pan, 0.01);
+          this.playFMBell(2637.02, 2.0, 260, 0.45, 0.11, 0.6, pan, 0.02);
+          const sub = this.ctx.createOscillator();
+          const sg = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(140, now);
+          sub.frequency.exponentialRampToValueAtTime(38, now + 0.2);
+          sg.gain.setValueAtTime(0.45, now);
+          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          sub.connect(sg); this.route(sg, 0.2, pan);
+          sub.start(now); sub.stop(now + 0.26);
+        }
+      }
+
+      // ✨ 元素反應專屬交響爆發音
+      playReaction(kind = 'melt', pan = 0) {
+        if (this.muted || !this.ctx) return;
+        const palettes = {
+          melt: [587.33, 880.0, 1174.66, 1479.98],
+          superconduct: [659.25, 987.77, 1318.5, 1975.5],
+          inferno: [440.0, 587.33, 880.0, 1174.66],
+          storm: [523.25, 783.99, 1046.5, 1567.98]
+        };
+        const notes = palettes[kind] || palettes.melt;
+        notes.forEach((f, i) => {
+          this.playFMBell(f, 2.0, 240, 0.48, 0.11 / (1 + i * 0.22), 0.58, pan + (i - 1.5) * 0.18, i * 0.032);
+        });
+        if (kind === 'inferno' || kind === 'melt') this.playExplosion(false, pan);
+        if (kind === 'superconduct' || kind === 'storm') this.playLightning(pan);
+      }
+
+      // 🎯 弱點暴擊清脆星鐘
+      playCrit(pan = 0) {
+        if (this.muted || !this.ctx) return;
+        this.playFMBell(1318.5, 2.0, 320, 0.28, 0.14, 0.48, pan, 0);
+        this.playFMBell(1975.5, 1.5, 180, 0.32, 0.11, 0.52, pan, 0.025);
+      }
+
+      // 💥 護盾擊碎：水晶屏障崩裂＋衝擊波
+      playShieldBreak(pan = 0) {
+        if (this.muted || !this.ctx) return;
+        [1567.98, 2093.0, 2637.02, 3135.96].forEach((f, idx) => {
+          this.playFMBell(f, 2.756, 520, 0.45, 0.12, 0.55, pan + (idx - 1.5) * 0.2, idx * 0.025);
+        });
+        this.playExplosion(true, pan);
+      }
+
+      // ✊ 結印單步共鳴鐘（依序升調）
       playSealStep(step) {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const freqs = [440, 659.25, 987.77];
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freqs[Math.min(2, step)], now);
-        osc.frequency.exponentialRampToValueAtTime(freqs[Math.min(2, step)] * 1.25, now + 0.2);
-        g.gain.setValueAtTime(0.24, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-        osc.connect(g); this.connectOut(g, true);
-        osc.start(now); osc.stop(now + 0.26);
+        const notes = [440, 587.33, 880];
+        const f = notes[Math.min(2, step)];
+        this.playFMBell(f, 2.0, 180, 0.45, 0.18, 0.6, 0, 0);
+        this.playFMBell(f * 1.5, 1.0, 60, 0.38, 0.1, 0.6, 0, 0.03);
       }
 
-      playHit() {
+      // 👆 命中回饋：厚實微悶打擊＋隨 Combo 漸升的五聲音階微光（不再塑膠嗶嗶叫！）
+      playHit(combo = 0, pan = 0) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
+        if (now - this.lastHitTime < 0.045) return; // 節流避免重疊爆雜音
+        this.lastHitTime = now;
+
+        // 柔和打擊肉感低頻
+        const thud = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(185, now);
-        osc.frequency.exponentialRampToValueAtTime(58, now + 0.075);
-        g.gain.setValueAtTime(0.14, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-        osc.connect(g); this.connectOut(g, false);
-        osc.start(now); osc.stop(now + 0.09);
+        thud.type = 'sine';
+        thud.frequency.setValueAtTime(this.jitter(118, 0.07), now);
+        thud.frequency.exponentialRampToValueAtTime(42, now + 0.065);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        thud.connect(g);
+        this.route(g, 0.08, pan);
+        thud.start(now); thud.stop(now + 0.085);
+
+        // 隨連擊數優雅攀升的奧術微音
+        const pent = [587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5, 1567.98];
+        const note = pent[Math.min(pent.length - 1, Math.floor(combo / 3))];
+        this.playFMBell(note, 2.0, 90, 0.09, 0.045, 0.25, pan, 0);
       }
 
+      // 🛡️ 聖光盾格擋／完美格擋
       playShieldBlock(perfect = false) {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const freqs = perfect ? [660, 990, 1320] : [520, 780];
-        freqs.forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + (perfect ? 0.26 : 0.15));
-          g.gain.setValueAtTime((perfect ? 0.24 : 0.16) / (idx + 1), now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + (perfect ? 0.3 : 0.17));
-          osc.connect(g); this.connectOut(g, true);
-          osc.start(now); osc.stop(now + (perfect ? 0.32 : 0.19));
-        });
+        if (perfect) {
+          this.playSlash(true, 0);
+        } else {
+          this.playFMBell(523.25, 1.5, 160, 0.28, 0.15, 0.45, 0, 0);
+          this.playFMBell(783.99, 1.5, 110, 0.24, 0.1, 0.45, 0, 0.02);
+        }
       }
 
+      // ✨ 升級覺醒和弦
       playUpgrade() {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-          g.gain.setValueAtTime(0.15, now + idx * 0.06);
-          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.32);
-          osc.connect(g); this.connectOut(g, true);
-          osc.start(now + idx * 0.06); osc.stop(now + idx * 0.06 + 0.35);
+        [587.33, 739.99, 880.0, 1174.66, 1479.98].forEach((freq, idx) => {
+          this.playFMBell(freq, 2.0, 120, 0.62, 0.12, 0.65, (idx - 2) * 0.2, idx * 0.065);
         });
       }
 
+      // ⚠️ 魔王降臨：電影低音銅管號角（厚重史詩、無刺耳鋸齒）
       playBossWarning() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        [0, 0.36].forEach(offset => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(92, now + offset);
-          osc.frequency.linearRampToValueAtTime(52, now + offset + 0.34);
-          const lpf = this.ctx.createBiquadFilter();
-          lpf.type = 'lowpass'; lpf.frequency.setValueAtTime(420, now + offset);
-          g.gain.setValueAtTime(0.3, now + offset);
-          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.36);
-          osc.connect(lpf); lpf.connect(g); this.connectOut(g, true);
-          osc.start(now + offset); osc.stop(now + offset + 0.38);
+        [0, 0.58].forEach((offset, idx) => {
+          const baseF = idx === 0 ? 73.42 : 65.41; // D2 -> C2 史詩降調
+          [baseF, baseF * 2.0, baseF * 1.5].forEach((f, k) => {
+            const osc = this.ctx.createOscillator();
+            const lpf = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+            osc.type = k === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(f, now + offset);
+            osc.frequency.linearRampToValueAtTime(f * 0.96, now + offset + 0.5);
+            lpf.type = 'lowpass';
+            lpf.frequency.setValueAtTime(340, now + offset);
+            g.gain.setValueAtTime(0.001, now + offset);
+            g.gain.linearRampToValueAtTime(k === 0 ? 0.34 : 0.15, now + offset + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.56);
+            osc.connect(lpf); lpf.connect(g);
+            this.route(g, 0.65, 0);
+            osc.start(now + offset); osc.stop(now + offset + 0.6);
+          });
         });
       }
 
+      // 💔 玩家受重擊：低沉衝擊＋耳鳴壓迫感
       playPlayerDamage() {
         if (this.muted || !this.ctx) return;
-        this.playExplosion(false);
+        this.playExplosion(false, 0);
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(115, now);
-        osc.frequency.linearRampToValueAtTime(36, now + 0.26);
-        g.gain.setValueAtTime(0.24, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.connect(g); this.connectOut(g, false);
-        osc.start(now); osc.stop(now + 0.3);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.32);
+        g.gain.setValueAtTime(0.42, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(g); this.route(g, 0.2, 0);
+        osc.start(now); osc.stop(now + 0.38);
       }
 
+      // 🌠 大招星辰隕石雨：空靈星界和聲聖詠＋深空裂縫衝擊
       playUltimate() {
         if (this.muted || !this.ctx) return;
-        this.playExplosion(true);
+        this.playExplosion(true, 0);
         const now = this.ctx.currentTime;
-        [220, 330, 440, 660].forEach(f => {
+        // 聖詠和弦 (D3, A3, D4, F#4, A4)
+        [146.83, 220.0, 293.66, 369.99, 440.0].forEach((f, idx) => {
           const osc = this.ctx.createOscillator();
+          const lpf = this.ctx.createBiquadFilter();
           const g = this.ctx.createGain();
-          osc.type = 'sawtooth';
+          osc.type = 'triangle';
           osc.frequency.setValueAtTime(f, now);
-          osc.frequency.exponentialRampToValueAtTime(f * 0.28, now + 1.1);
-          g.gain.setValueAtTime(0.12, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-          osc.connect(g); this.connectOut(g, true);
-          osc.start(now); osc.stop(now + 1.18);
+          lpf.type = 'lowpass';
+          lpf.frequency.setValueAtTime(1200, now);
+          lpf.frequency.exponentialRampToValueAtTime(420, now + 1.5);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.11, now + 0.18);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 1.65);
+          osc.connect(lpf); lpf.connect(g);
+          this.route(g, 0.78, (idx - 2) * 0.25);
+          osc.start(now); osc.stop(now + 1.7);
+        });
+        // 星輝鐘鳴
+        [880, 1174.66, 1760].forEach((f, i) => {
+          this.playFMBell(f, 2.0, 240, 1.1, 0.1, 0.75, (i - 1) * 0.3, 0.08 + i * 0.08);
         });
       }
     }
 
-    const sfx = new CinematicAudio();
+    const sfx = new ArcaneAudioEngine();
 
     // ---------------------------------------------------------------------------
     // 3. DOM 參照、狀態與 Roguelite 質變升級池
@@ -1030,7 +1276,9 @@
     const scoreTextEl = document.getElementById('scoreText');
     const gestureIconEl = document.getElementById('gestureIcon');
     const gestureLabelEl = document.getElementById('gestureLabel');
+    const toggleHandsBtnEl = document.getElementById('toggleHandsBtn');
     const switchCamBtnEl = document.getElementById('switchCamBtn');
+    const bgmBtnEl = document.getElementById('bgmBtn');
     const vibeBtnEl = document.getElementById('vibeBtn');
     const muteBtnEl = document.getElementById('muteBtn');
     const bossHudEl = document.getElementById('bossHud');
@@ -1183,7 +1431,8 @@
       running: false,
       paused: false,
       pausedForUpgrade: false,
-      mode: 'fallback',       // 'fallback' | 'ar-touch' | 'ar-gesture'
+      mode: 'fallback',       // 'fallback' | 'ar-gesture'
+      handsEnabled: true,
       endless: false,
       facingMode: 'environment',
       activeElement: 'fire',
@@ -2787,7 +3036,8 @@
       m.mesh.position.z = Math.max(-36, m.mesh.position.z - (m.isBoss ? knockbackZ * 0.22 : knockbackZ));
 
       registerCombo(1);
-      sfx.playHit();
+      const mPan = Math.max(-0.8, Math.min(0.8, m.mesh.position.x / 10));
+      sfx.playHit(state.combo, mPan);
       spawnParticles3D(m.mesh.position, parseInt(colorStr.replace('#', '0x'), 16) || 0xfb923c, isCrit ? 12 : 6, 8);
       addFloatingText3D(
         m.mesh.position,
@@ -2823,10 +3073,10 @@
           state.hitstop = 0.085;
           state.whiteFlash = 0.58;
           state.screenShake = 0.88;
-          sfx.playExplosion(true);
+          sfx.playExplosion(true, mPan);
           haptic([90, 50, 140]);
         } else {
-          sfx.playExplosion(false);
+          sfx.playExplosion(false, mPan);
           haptic(24);
         }
 
@@ -2934,13 +3184,12 @@
       state.gyroY = Math.max(-1, Math.min(1, (e.beta - 55) / 32));
     });
 
-    async function initCameraMode(targetMode, isSwitching = false) {
+    async function initCameraMode(targetMode = 'ar-gesture', isSwitching = false) {
       cameraErrorBoxEl.classList.add('hidden');
       loadingOverlayEl.classList.remove('hidden');
-      const needHands = targetMode === 'ar-gesture';
       loadingTextEl.textContent = state.facingMode === 'environment'
-        ? (needHands ? '正在啟動後鏡頭與雙手手勢引擎...' : '正在啟動後鏡頭（AR 實景觸控模式）...')
-        : '正在啟動前鏡頭...';
+        ? '正在啟動後鏡頭與 AR 雙手手勢引擎...'
+        : '正在啟動前鏡頭與 AR 雙手手勢引擎...';
 
       stopCameraStream();
       enableGyroIfAvailable();
@@ -2963,8 +3212,15 @@
         currentStream = stream;
         video.srcObject = stream;
         await new Promise((resolve) => {
-          video.onloadedmetadata = () => { video.play().catch(() => {}); resolve(); };
+          if (video.readyState >= 1) { resolve(); return; }
+          video.onloadedmetadata = () => resolve();
         });
+        await video.play().catch(() => {});
+
+        // 等待真實視訊影格就緒（避免手機端第一幀尺寸為 0 導致手勢模型失敗）
+        for (let tries = 0; tries < 20 && (video.videoWidth === 0 || video.readyState < 2); tries++) {
+          await new Promise(r => setTimeout(r, 80));
+        }
 
         const ts = stream.getVideoTracks()[0]?.getSettings?.();
         if (ts && ts.facingMode) state.facingMode = ts.facingMode === 'user' ? 'user' : 'environment';
@@ -2973,19 +3229,34 @@
         arVignetteEl.style.display = 'block';
         switchCamBtnEl.textContent = state.facingMode === 'environment' ? '🔄 後鏡' : '🔄 前鏡';
 
-        if (needHands) {
+        // 啟動 MediaPipe 雙手手勢追蹤（載入失敗時仍可進入 AR 觸控不中斷）
+        state.handsEnabled = true;
+        if (typeof Hands !== 'undefined') {
           if (!handsModel) {
-            loadingTextEl.textContent = '正在載入雙手手勢模型...';
-            if (typeof Hands === 'undefined') throw new Error('MediaPipe Hands 載入失敗，建議改用「AR 實景觸控」模式！');
+            loadingTextEl.textContent = '正在載入雙手手勢感測引擎（約 2~4 秒）...';
             handsModel = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
-            handsModel.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.52, minTrackingConfidence: 0.48 });
+            handsModel.setOptions({
+              maxNumHands: 2,
+              modelComplexity: 0,
+              minDetectionConfidence: 0.48,
+              minTrackingConfidence: 0.45
+            });
             handsModel.onResults(onHandsResults);
           }
-          await handsModel.send({ image: video });
+          if (video.videoWidth > 0 && video.readyState >= 2) {
+            try {
+              await handsModel.send({ image: video });
+            } catch (warmErr) {
+              console.warn('Hands warmup skipped:', warmErr);
+            }
+          }
+        } else {
+          console.warn('MediaPipe Hands 未載入，暫以觸控進行 AR');
+          state.handsEnabled = false;
         }
 
         loadingOverlayEl.classList.add('hidden');
-        if (!isSwitching) startGame(targetMode);
+        if (!isSwitching) startGame('ar-gesture');
       } catch (err) {
         console.warn('AR 鏡頭無法開啟:', err?.name || err);
         loadingOverlayEl.classList.add('hidden');
@@ -3004,23 +3275,36 @@
       }
     }
 
+    // 改良版抗傾角手勢辨識（結合指節 PIP 比對與掌長比例，後鏡頭斜舉指槍也能精準辨識）
     function classifySimpleGesture(lm) {
       const wrist = lm[0], palmBase = lm[9];
-      const handSize = Math.max(0.05, Math.hypot(palmBase.x - wrist.x, palmBase.y - wrist.y));
-      const d = (tipIdx) => Math.hypot(lm[tipIdx].x - wrist.x, lm[tipIdx].y - wrist.y) / handSize;
+      const handSize = Math.max(0.045, Math.hypot(palmBase.x - wrist.x, palmBase.y - wrist.y));
+      const distW = (idx) => Math.hypot(lm[idx].x - wrist.x, lm[idx].y - wrist.y);
 
-      const idxOpen = d(8) > 1.52;
-      const midOpen = d(12) > 1.48;
-      const ringOpen = d(16) > 1.38;
-      const pinkyOpen = d(20) > 1.28;
+      const isFingerExtended = (tipIdx, pipIdx, minRatio) => {
+        const tipD = distW(tipIdx);
+        const pipD = distW(pipIdx);
+        return (tipD > pipD * 1.09) && ((tipD / handSize) > minRatio);
+      };
 
+      const idxOpen = isFingerExtended(8, 6, 1.32);
+      const midOpen = isFingerExtended(12, 10, 1.28);
+      const ringOpen = isFingerExtended(16, 14, 1.22);
+      const pinkyOpen = isFingerExtended(20, 18, 1.12);
+
+      // ✊ 握拳：四指收合
       if (!idxOpen && !midOpen && !ringOpen && !pinkyOpen) return 'fist';
+      // 🖐️ 張掌：三指以上張開且包含無名指或小指
       if (idxOpen && midOpen && (ringOpen || pinkyOpen)) return 'palm';
+      // ✌️ 剪刀／雙指手槍
       if (idxOpen && midOpen && !ringOpen && !pinkyOpen) {
         const spread = Math.hypot(lm[8].x - lm[12].x, lm[8].y - lm[12].y) / handSize;
-        return spread > 0.26 ? 'peace' : 'gun';
+        return spread > 0.25 ? 'peace' : 'gun';
       }
+      // 🔫👉 食指手槍姿勢
       if (idxOpen && !ringOpen && !pinkyOpen) return 'gun';
+      // 其他半張手容錯：若僅中指或大拇指微張也視為手槍或張掌
+      if (idxOpen) return 'gun';
       return 'palm';
     }
 
@@ -3032,14 +3316,24 @@
           const g = classifySimpleGesture(lm);
           const anchor = (g === 'gun') ? lm[8] : lm[9];
           const nx = isMirrored ? (1 - anchor.x) : anchor.x;
-          list.push({ gesture: g, aimPos: { x: nx * state.width, y: anchor.y * state.height } });
+          // 保存 21 個螢幕座標點以繪製發光奧術手勢骨架
+          const points = lm.map(p => ({
+            x: (isMirrored ? (1 - p.x) : p.x) * state.width,
+            y: p.y * state.height
+          }));
+          list.push({
+            gesture: g,
+            aimPos: { x: nx * state.width, y: anchor.y * state.height },
+            points
+          });
         }
       }
       detectedHands = list;
     }
 
     function triggerHandDetection() {
-      if (state.mode !== 'ar-gesture' || !handsModel || isDetecting || video.readyState < 2) return;
+      if (state.mode !== 'ar-gesture' || !state.handsEnabled || !handsModel || isDetecting) return;
+      if (video.readyState < 2 || video.videoWidth === 0) return;
       isDetecting = true;
       handsModel.send({ image: video }).catch(() => {}).finally(() => { isDetecting = false; });
     }
@@ -3121,8 +3415,19 @@
       upgradeScreenEl.classList.remove('hidden');
     }
 
+    function updateHandsToggleUI() {
+      const active = state.mode === 'ar-gesture' && state.handsEnabled;
+      toggleHandsBtnEl.textContent = active ? '🖐️ 手勢開' : '🖐️ 手勢關';
+      toggleHandsBtnEl.className = active
+        ? 'arcane-panel rounded-xl px-2 py-1 text-[11px] font-bold text-emerald-300 cursor-pointer'
+        : 'arcane-panel rounded-xl px-2 py-1 text-[11px] font-bold text-slate-400 cursor-pointer';
+      ultSealStepsWrapEl.classList.toggle('hidden', !active);
+      ultTouchHintWrapEl.classList.toggle('hidden', active);
+    }
+
     function startGame(mode, keepProgressEndless = false) {
       sfx.init();
+      sfx.startBGM();
       state.mode = mode;
       state.running = true;
       state.paused = false;
@@ -3143,21 +3448,20 @@
         prevHandPositions = [null, null];
       }
 
-      const isAR = mode === 'ar-touch' || mode === 'ar-gesture';
+      const isAR = mode === 'ar-gesture';
       templeEnvGroup.visible = !isAR;
       scene.fog = isAR ? null : templeFog;
       if (!isAR) {
         stopCameraStream();
         switchCamBtnEl.classList.add('hidden');
+        toggleHandsBtnEl.classList.add('hidden');
       } else {
         video.style.display = 'block';
         arVignetteEl.style.display = 'block';
         switchCamBtnEl.classList.remove('hidden');
+        toggleHandsBtnEl.classList.remove('hidden');
       }
-
-      // 切換大招提示類型（手勢模式顯示結印步驟，觸控模式顯示按鈕提示）
-      ultSealStepsWrapEl.classList.toggle('hidden', mode !== 'ar-gesture');
-      ultTouchHintWrapEl.classList.toggle('hidden', mode === 'ar-gesture');
+      updateHandsToggleUI();
 
       startScreenEl.classList.add('hidden');
       pauseScreenEl.classList.add('hidden');
@@ -3413,8 +3717,8 @@
       state.mana = Math.min(state.maxMana, state.mana + dt * stats.manaRegen * (1 + (getComboMult() - 1) * 0.35));
       state.shieldActive = false;
 
-      let badge = state.mode === 'ar-gesture'
-        ? { icon: '🔫', label: '手槍瞄準 • 雙手支援', color: 'text-slate-300' }
+      let badge = (state.mode === 'ar-gesture' && state.handsEnabled)
+        ? { icon: '🖐️', label: '伸出手比👉開火 / ✊舉盾', color: 'text-cyan-200' }
         : { icon: '🎯', label: '按住瞄準 • 快滑彈反', color: 'text-slate-300' };
       let activeScreenPos = { x: pointer.x, y: pointer.y };
       let hasCasting = false;
@@ -3428,7 +3732,7 @@
       }
 
       // 雙手 AR 手勢追蹤（支援一手舉盾 + 另一手開火，或雙手雙槍連發！）
-      if (state.mode === 'ar-gesture') {
+      if (state.mode === 'ar-gesture' && state.handsEnabled) {
         triggerHandDetection();
         if (detectedHands.length > 0) {
           let shieldHand = null;
@@ -4160,6 +4464,66 @@
             octx.restore();
           }
         }
+
+        // 3B. AR 發光奧術手勢骨架＋指尖魔力光環（讓手勢辨識一眼可見、極具 AR 魔法感！）
+        if (state.mode === 'ar-gesture' && state.handsEnabled && detectedHands.length > 0) {
+          const HAND_LINKS = [
+            [0,1],[1,2],[2,3],[3,4],
+            [0,5],[5,6],[6,7],[7,8],
+            [5,9],[9,10],[10,11],[11,12],
+            [9,13],[13,14],[14,15],[15,16],
+            [13,17],[17,18],[18,19],[19,20],[0,17]
+          ];
+          const GESTURE_UI = {
+            gun:   { label: '🔫 開火', color: '#fb923c' },
+            fist:  { label: '✊ 舉盾蓄力', color: '#38bdf8' },
+            peace: { label: '✌️ 結印', color: '#f472b6' },
+            palm:  { label: '🖐️ 張掌', color: '#fde047' }
+          };
+          for (const h of detectedHands) {
+            if (!h.points || h.points.length < 21) continue;
+            const gInfo = GESTURE_UI[h.gesture] || GESTURE_UI.palm;
+            octx.save();
+            octx.strokeStyle = gInfo.color;
+            octx.shadowColor = gInfo.color;
+            octx.shadowBlur = 12;
+            octx.lineWidth = 2.2;
+            octx.globalAlpha = 0.85;
+            octx.beginPath();
+            for (const [a, b] of HAND_LINKS) {
+              octx.moveTo(h.points[a].x, h.points[a].y);
+              octx.lineTo(h.points[b].x, h.points[b].y);
+            }
+            octx.stroke();
+
+            // 關節星點
+            octx.fillStyle = '#ffffff';
+            for (let idx = 0; idx < 21; idx++) {
+              const p = h.points[idx];
+              const isTip = idx === 4 || idx === 8 || idx === 12 || idx === 16 || idx === 20;
+              octx.beginPath();
+              octx.arc(p.x, p.y, isTip ? 4.2 : 2.2, 0, Math.PI * 2);
+              octx.fill();
+            }
+
+            // 瞄準點（食指尖／掌心）旋轉發光準心環 + 手勢標籤
+            const ax = h.aimPos.x, ay = h.aimPos.y;
+            octx.translate(ax, ay);
+            octx.rotate(time * 0.004);
+            octx.lineWidth = 2.5;
+            octx.setLineDash([7, 5]);
+            octx.beginPath();
+            octx.arc(0, 0, 22, 0, Math.PI * 2);
+            octx.stroke();
+            octx.setLineDash([]);
+            octx.rotate(-time * 0.004);
+            octx.font = '900 12px "Noto Sans TC", sans-serif';
+            octx.textAlign = 'center';
+            octx.fillStyle = gInfo.color;
+            octx.fillText(gInfo.label, 0, -28);
+            octx.restore();
+          }
+        }
       }
 
       // 4. 浮動傷害字與波次公告
@@ -4276,12 +4640,23 @@
       toggleEndlessBtn.textContent = state.endless ? '♾️ 無盡深淵模式：開' : '♾️ 無盡深淵模式：關';
     });
 
+    toggleHandsBtnEl.addEventListener('click', () => {
+      state.handsEnabled = !state.handsEnabled;
+      if (!state.handsEnabled) { detectedHands = []; prevHandPositions = [null, null]; }
+      updateHandsToggleUI();
+      haptic(15);
+    });
+
     switchCamBtnEl.addEventListener('click', () => {
       state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
       updateCamSelectUI();
-      initCameraMode(state.mode, true);
+      initCameraMode('ar-gesture', true);
     });
 
+    bgmBtnEl.addEventListener('click', () => {
+      const on = sfx.toggleBGM();
+      bgmBtnEl.textContent = on ? '🎵' : '🔕';
+    });
     vibeBtnEl.addEventListener('click', () => {
       hapticsEnabled = !hapticsEnabled;
       vibeBtnEl.textContent = hapticsEnabled ? '📳' : '📴';
@@ -4307,8 +4682,10 @@
       state.running = false;
       state.paused = false;
       state.pausedForUpgrade = false;
+      sfx.stopBGM();
       stopCameraStream();
       clearAllEntities();
+      detectedHands = [];
       playerCircleGroup.visible = false;
       shieldGroup.visible = false;
       templeEnvGroup.visible = true;
@@ -4327,7 +4704,6 @@
     document.getElementById('pauseMenuBtn').addEventListener('click', returnToMainMenu);
 
     document.getElementById('startFallbackBtn').addEventListener('click', () => { state.endless = toggleEndlessBtn.textContent.includes('開'); startGame('fallback', false); });
-    document.getElementById('startArTouchBtn').addEventListener('click', () => { sfx.init(); state.endless = toggleEndlessBtn.textContent.includes('開'); initCameraMode('ar-touch', false); });
     document.getElementById('startArGestureBtn').addEventListener('click', () => { sfx.init(); state.endless = toggleEndlessBtn.textContent.includes('開'); initCameraMode('ar-gesture', false); });
 
     document.getElementById('restartBtn').addEventListener('click', () => startGame(state.mode, false));
