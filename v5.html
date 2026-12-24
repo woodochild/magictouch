@@ -1,0 +1,3351 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>奧術覺醒 5.0：暗黑魔潮 3D WebAR</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- MediaPipe Hands CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #03030a;
+      font-family: 'Noto Sans TC', sans-serif;
+      color: #f8fafc;
+    }
+
+    .font-fantasy {
+      font-family: 'Cinzel', 'Noto Sans TC', serif;
+    }
+
+    /* 底層：即時 AR 相機畫面 */
+    #cameraVideo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      display: none;
+    }
+
+    #cameraVideo.mirrored {
+      transform: scaleX(-1);
+    }
+
+    /* 中層：Three.js 3D WebGL 畫布（透明背景疊在相機上） */
+    #threeContainer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #threeContainer canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 頂層 2D 輕量疊加層（傷害數字、全螢幕閃光、波次公告） */
+    #overlayCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* 玻璃擬態面板 */
+    .arcane-panel {
+      background: rgba(8, 10, 24, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(168, 85, 247, 0.42);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 0 22px rgba(139, 92, 246, 0.14);
+    }
+
+    .btn-magic {
+      background: linear-gradient(135deg, #7c3aed 0%, #db2777 50%, #f59e0b 100%);
+      background-size: 200% 200%;
+      animation: gradientShift 3.5s ease infinite;
+      box-shadow: 0 0 26px rgba(219, 39, 119, 0.62), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-magic:active { transform: scale(0.95); }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.42);
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:active { transform: scale(0.95); }
+
+    .elem-btn {
+      transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .elem-btn.active {
+      transform: translateY(-4px) scale(1.07);
+      border-color: #fde047;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.72), inset 0 0 14px rgba(255, 255, 255, 0.28);
+    }
+
+    .elem-btn:active { transform: scale(0.93); }
+
+    .upgrade-card {
+      background: linear-gradient(160deg, rgba(24, 24, 54, 0.94), rgba(10, 12, 28, 0.98));
+      border: 1px solid rgba(168, 85, 247, 0.48);
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .upgrade-card:hover {
+      transform: translateY(-4px) scale(1.02);
+      border-color: #facc15;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.48);
+    }
+
+    .upgrade-card:active { transform: scale(0.96); }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+      50% { box-shadow: 0 0 34px rgba(250, 204, 21, 1); }
+    }
+
+    .ult-ready { animation: pulseGlow 1s infinite; }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(168, 85, 247, 0.2);
+      border-top-color: #f59e0b;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- AR 相機畫面背景 -->
+  <video id="cameraVideo" playsinline autoplay muted></video>
+
+  <!-- Three.js 3D WebGL 容器 -->
+  <div id="threeContainer"></div>
+
+  <!-- 輕量 2D 浮動數字與光暈疊加層 -->
+  <canvas id="overlayCanvas"></canvas>
+
+  <!-- 頂部 HUD -->
+  <div id="hud" class="hidden fixed inset-x-0 top-0 z-20 p-2.5 sm:p-4 pointer-events-none flex flex-col gap-2">
+    <div class="flex items-start justify-between gap-2 w-full">
+      <!-- 左上：生命、奧術能量、過載蓄力 -->
+      <div class="arcane-panel rounded-2xl p-2.5 sm:p-3 w-44 sm:w-64 pointer-events-auto">
+        <div class="flex justify-between items-center text-[11px] sm:text-xs font-bold mb-1">
+          <span class="text-rose-400">❤️ 生命</span>
+          <span id="hpText" class="text-rose-100">100 / 100</span>
+        </div>
+        <div class="w-full h-2 sm:h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-rose-500/35 mb-1.5">
+          <div id="hpBar" class="h-full bg-gradient-to-r from-rose-600 to-pink-400 transition-all duration-150" style="width: 100%"></div>
+        </div>
+
+        <div class="flex justify-between items-center text-[11px] sm:text-xs font-bold mb-1">
+          <span class="text-amber-300">⚡ 星辰能量</span>
+          <span id="manaText" class="text-amber-100">50%</span>
+        </div>
+        <div id="manaContainer" class="w-full h-2 sm:h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-amber-400/35 mb-1.5">
+          <div id="manaBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-amber-400 transition-all duration-150" style="width: 50%"></div>
+        </div>
+
+        <div class="flex justify-between items-center text-[10px] sm:text-[11px] font-bold mb-0.5">
+          <span class="text-orange-300">🔥 過載蓄力</span>
+          <span id="chargeText" class="text-orange-200">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-900/90 rounded-full overflow-hidden border border-orange-500/30">
+          <div id="chargeBar" class="h-full bg-gradient-to-r from-orange-500 via-yellow-400 to-white transition-all duration-75" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 中上：波次、分數、剩餘魔物 -->
+      <div class="arcane-panel rounded-2xl px-3.5 py-2 text-center pointer-events-auto">
+        <div class="text-[10px] sm:text-xs text-purple-300 tracking-widest font-bold">
+          WAVE <span id="waveText" class="text-white text-sm sm:text-base font-black">1</span> / 20
+        </div>
+        <div id="scoreText" class="text-base sm:text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-100 leading-tight">0</div>
+        <div class="text-[10px] sm:text-[11px] text-cyan-300 font-medium mt-0.5">
+          剩餘 3D 魔物：<span id="remainText" class="font-bold text-white">5</span>
+        </div>
+      </div>
+
+      <!-- 右上：狀態與工具鍵 -->
+      <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+        <div class="arcane-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-2">
+          <span id="gestureIcon" class="text-lg sm:text-xl">✨</span>
+          <div class="text-right">
+            <div class="text-[9px] sm:text-[10px] text-slate-400 leading-none">3D 奧術狀態</div>
+            <div id="gestureLabel" class="text-[11px] sm:text-xs font-bold text-cyan-300">待機中</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="switchCamBtn" class="hidden arcane-panel rounded-xl px-2 py-1.5 text-[11px] font-bold text-amber-200 cursor-pointer" title="切換前/後鏡頭">
+            🔄 後鏡
+          </button>
+          <button id="vibeBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-xs cursor-pointer" title="震動開關">
+            📳
+          </button>
+          <button id="muteBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-xs cursor-pointer" title="音效開關">
+            🔊
+          </button>
+          <button id="menuBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-[11px] font-bold text-purple-200 cursor-pointer">
+            選單
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boss 專屬血條 -->
+    <div id="bossHud" class="hidden mx-auto w-full max-w-lg arcane-panel rounded-2xl px-4 py-2 border-rose-500/65">
+      <div class="flex justify-between items-center text-xs sm:text-sm font-black mb-1">
+        <span id="bossNameText" class="text-rose-300 tracking-wide">👁️ 深淵千眼邪神</span>
+        <span id="bossHpText" class="text-amber-200">100%</span>
+      </div>
+      <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-rose-500/50">
+        <div id="bossHpBar" class="h-full bg-gradient-to-r from-red-600 via-fuchsia-500 to-amber-400 transition-all duration-150" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <!-- 大決三段結印連招提示條（能量 100% 時顯示） -->
+    <div id="ultComboHud" class="hidden mx-auto arcane-panel rounded-2xl px-3.5 py-1.5 border-amber-400/75 flex items-center gap-2 text-xs sm:text-sm font-black">
+      <span class="text-amber-300">🌠 結印解放：</span>
+      <span id="sealStep1" class="px-2 py-0.5 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-600 transition-all">✊ 握拳</span>
+      <span class="text-slate-500">➔</span>
+      <span id="sealStep2" class="px-2 py-0.5 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-600 transition-all">✌️ 剪刀</span>
+      <span class="text-slate-500">➔</span>
+      <span id="sealStep3" class="px-2 py-0.5 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-600 transition-all">🖐️ 張掌</span>
+    </div>
+  </div>
+
+  <!-- 底部混合操控列 -->
+  <div id="bottomDeck" class="hidden fixed inset-x-0 bottom-3 z-20 px-3 flex items-end justify-between gap-2 pointer-events-none">
+    <!-- 左下：四大 3D 元素魔法 -->
+    <div class="arcane-panel rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto">
+      <button id="elemFire" class="elem-btn active w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-orange-600/90 to-red-700/90 border-2 border-orange-300/60 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">🔥</span>
+        <span class="text-[10px] font-black text-orange-100 mt-0.5">烈焰</span>
+      </button>
+      <button id="elemIce" class="elem-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-cyan-700/80 to-blue-900/80 border-2 border-cyan-400/40 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">🧊</span>
+        <span class="text-[10px] font-black text-cyan-100 mt-0.5">冰槍</span>
+      </button>
+      <button id="elemLightning" class="elem-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-indigo-700/80 to-violet-900/80 border-2 border-indigo-400/40 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">⚡</span>
+        <span class="text-[10px] font-black text-indigo-100 mt-0.5">破盾雷</span>
+      </button>
+      <button id="elemWind" class="elem-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-emerald-700/85 to-teal-950/90 border-2 border-emerald-400/45 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">🌪️</span>
+        <span class="text-[10px] font-black text-emerald-100 mt-0.5">龍捲風</span>
+      </button>
+    </div>
+
+    <!-- 右下：按住蓄力護盾 + 3D 星辰隕石雨大招 -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btnHoldShield" class="arcane-panel w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-amber-400/60 bg-slate-900/85 flex flex-col items-center justify-center cursor-pointer active:scale-95 transition">
+        <span class="text-xl sm:text-2xl leading-none">🛡️</span>
+        <span class="text-[10px] font-black text-amber-200 mt-0.5">盾/蓄力</span>
+      </button>
+      <button id="btnCastUlt" class="arcane-panel w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-purple-400/50 bg-gradient-to-br from-amber-500/80 to-fuchsia-700/80 opacity-45 flex flex-col items-center justify-center cursor-pointer active:scale-95 transition">
+        <span class="text-xl sm:text-2xl leading-none">🌠</span>
+        <span class="text-[10px] font-black text-white mt-0.5">隕石雨</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 開始畫面 Overlay -->
+  <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/88 backdrop-blur-md overflow-y-auto">
+    <div class="arcane-panel rounded-3xl max-w-3xl w-full p-5 sm:p-7 text-center my-auto">
+      <div class="inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[11px] font-bold tracking-widest mb-2">
+        5.0 暗黑魔潮 • 手槍射擊 • 三段結印大決 • 3D 龍捲風與冰槍
+      </div>
+      <h1 class="font-fantasy text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-400 to-cyan-300 mb-1.5">
+        奧術覺醒 5.0：暗黑魔潮 3D
+      </h1>
+      <p class="text-slate-300 text-xs sm:text-sm mb-4">
+        邪惡多組件 3D 魔軍全面升級！比出<strong class="text-orange-300">手槍姿勢</strong>從指尖開火、召喚<strong class="text-emerald-300">3D 龍捲風</strong>與<strong class="text-cyan-300">冰晶長矛</strong>，並用<strong class="text-amber-300">三段手勢結印</strong>解放隕石雨！
+      </p>
+
+      <!-- 四大手勢操作說明 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4 text-left">
+        <div class="bg-slate-900/85 border border-orange-500/40 rounded-2xl p-3">
+          <div class="flex items-center gap-1.5 font-black text-orange-300 text-sm"><span>🔫👉</span> 手槍姿勢（指尖開火）</div>
+          <div class="text-xs text-slate-300 mt-1 leading-relaxed">
+            伸出食指瞄準，指尖展開精巧 3D 魔法陣，射出<strong class="text-orange-200">火球、冰槍齊射、破盾天雷、龍捲風</strong>！
+          </div>
+        </div>
+        <div class="bg-slate-900/85 border border-amber-400/40 rounded-2xl p-3">
+          <div class="flex items-center gap-1.5 font-black text-amber-300 text-sm"><span>✊</span> 握拳／按盾（過載蓄力）</div>
+          <div class="text-xs text-slate-300 mt-1 leading-relaxed">
+            展開精巧 3D 聖光護盾並蓄力，超過 55% 後<strong class="text-yellow-300">張掌或開槍</strong>轟出過載流星爆！
+          </div>
+        </div>
+        <div class="bg-slate-900/85 border border-yellow-300/50 rounded-2xl p-3">
+          <div class="flex items-center gap-1.5 font-black text-yellow-300 text-sm"><span>⚔️</span> 快速揮手／滑動（劍氣彈反）</div>
+          <div class="text-xs text-slate-300 mt-1 leading-relaxed">
+            揮出 3D 新月劍氣斬斷魔物，並將<strong class="text-amber-300">金色 3D 法球</strong>反彈回去砸暈魔王！
+          </div>
+        </div>
+        <div class="bg-slate-900/85 border border-fuchsia-400/50 rounded-2xl p-3">
+          <div class="flex items-center gap-1.5 font-black text-fuchsia-300 text-sm"><span>🌠</span> 連續結印（大決解放）</div>
+          <div class="text-xs text-slate-300 mt-1 leading-relaxed">
+            能量滿 100% 時依序比出 <strong class="text-amber-300">✊握拳 ➔ ✌️剪刀 ➔ 🖐️張掌</strong> 引爆星辰隕石雨！
+          </div>
+        </div>
+      </div>
+
+      <!-- 鏡頭選擇 -->
+      <div class="flex items-center justify-center gap-2 mb-4">
+        <button id="selectRearCam" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600/85 border border-purple-300 text-white cursor-pointer transition">
+          📷 預設：後鏡頭（3D AR 實景）
+        </button>
+        <button id="selectFrontCam" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800/80 border border-slate-600 text-slate-300 cursor-pointer transition">
+          🤳 切換前鏡頭
+        </button>
+      </div>
+
+      <div id="cameraErrorBox" class="hidden mb-4 p-3 rounded-xl bg-rose-950/85 border border-rose-500/50 text-rose-200 text-xs sm:text-sm"></div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="startArBtn" class="btn-magic w-full sm:w-auto px-7 py-3.5 rounded-2xl font-bold text-white text-base cursor-pointer flex items-center justify-center gap-2">
+          <span>✨</span> 開啟 3D AR 鏡頭開始施法
+        </button>
+        <button id="startFallbackBtn" class="btn-secondary w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-slate-200 text-sm sm:text-base cursor-pointer flex items-center justify-center gap-2">
+          <span>🌌</span> 進入 3D 奧術神殿模式（免鏡頭）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wave 結束三選一能力覺醒 -->
+  <div id="upgradeScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+    <div class="arcane-panel rounded-3xl max-w-3xl w-full p-5 sm:p-7 text-center my-auto border-amber-400/55">
+      <div class="text-xs font-bold tracking-widest text-amber-300 uppercase mb-1">WAVE <span id="clearedWaveNum">1</span> CLEARED</div>
+      <h2 class="font-fantasy text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-fuchsia-300 mb-1">
+        奧術秘典：選擇一項能力覺醒
+      </h2>
+      <p id="nextWaveHint" class="text-slate-300 text-xs sm:text-sm mb-5">強化你的 3D 魔法陣，迎接下一波魔潮！</p>
+      <div id="upgradeCardsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left"></div>
+    </div>
+  </div>
+
+  <!-- 載入中 Overlay -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center bg-slate-950/92 backdrop-blur-md">
+    <div class="spinner mb-4"></div>
+    <div id="loadingText" class="text-purple-200 font-bold text-base sm:text-lg">正在初始化 Three.js 3D 場景與後鏡頭...</div>
+    <div class="text-slate-400 text-xs mt-1">初次載入手勢模型約需 2~5 秒</div>
+  </div>
+
+  <!-- 遊戲結束 / 20 關通關 Overlay -->
+  <div id="gameOverScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+    <div class="arcane-panel rounded-3xl max-w-md w-full p-6 sm:p-8 text-center">
+      <div id="endEmoji" class="text-5xl mb-2">💀</div>
+      <h2 id="endTitle" class="font-fantasy text-3xl font-black text-rose-400 mb-1">防線失守</h2>
+      <p id="endSubtitle" class="text-slate-300 text-sm mb-6">3D 異次元魔物突破了你的奧術結界</p>
+
+      <div class="grid grid-cols-3 gap-2.5 mb-6">
+        <div class="bg-slate-900/80 border border-slate-700/60 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400">抵達波次</div>
+          <div id="finalWave" class="text-xl font-black text-purple-300 mt-0.5">1</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-700/60 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400">擊退魔物</div>
+          <div id="finalKills" class="text-xl font-black text-cyan-300 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-700/60 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400">最終分數</div>
+          <div id="finalScore" class="text-xl font-black text-amber-300 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="restartBtn" class="btn-magic px-7 py-3 rounded-2xl font-bold text-white text-base cursor-pointer">
+          🔄 再戰一場
+        </button>
+        <button id="backToMenuBtn" class="btn-secondary px-5 py-3 rounded-2xl font-bold text-slate-300 text-sm cursor-pointer">
+          返回主選單
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 奧術覺醒 4.0：Three.js 3D WebAR 魔法戰
+     * - 真 3D WebGL 渲染引擎 (Three.js r128) + 透明疊加後鏡頭 AR 實景
+     * - 免鏡頭模式內建 3D 奧術星界神殿（浮空符文柱、星塵、能量網格）
+     * - 多組件 3D 魔物：水晶分裂史萊姆、三軸符文環魔導眼、3D 雷射閃現刺客、
+     *   黑曜石護盾魔像、Wave 10 虛空萬眼支配者、Wave 20 煉獄炎魔領主
+     * - 華麗 3D 魔法：程序化紋理 3D 浮空魔法陣、動態點光源火球/流星爆、
+     *   3D 冰霜螺旋射線、3D 空間破盾電弧、3D 吸積盤重力黑洞、3D 新月劍氣彈反、
+     *   3D 天降星辰隕石雨
+     * ============================================================================
+     */
+
+    // ---------------------------------------------------------------------------
+    // 1. 手機震動回饋 (Haptics)
+    // ---------------------------------------------------------------------------
+    let hapticsEnabled = true;
+    function haptic(pattern) {
+      if (!hapticsEnabled) return;
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern);
+        }
+      } catch (e) {}
+    }
+
+    // ---------------------------------------------------------------------------
+    // 2. 多層次立體程序化音效引擎 (Cinematic Web Audio)
+    // ---------------------------------------------------------------------------
+    class CinematicAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.delayNode = null;
+        this.noiseBuffer = null;
+        this.muted = false;
+        this.beamNodes = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-14, this.ctx.currentTime);
+          comp.ratio.setValueAtTime(6, this.ctx.currentTime);
+          comp.connect(this.ctx.destination);
+
+          this.master = this.ctx.createGain();
+          this.master.gain.setValueAtTime(0.85, this.ctx.currentTime);
+          this.master.connect(comp);
+
+          this.delayNode = this.ctx.createDelay();
+          this.delayNode.delayTime.setValueAtTime(0.11, this.ctx.currentTime);
+          const fb = this.ctx.createGain();
+          fb.gain.setValueAtTime(0.25, this.ctx.currentTime);
+          const lpf = this.ctx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.setValueAtTime(2200, this.ctx.currentTime);
+          const wet = this.ctx.createGain();
+          wet.gain.setValueAtTime(0.22, this.ctx.currentTime);
+
+          this.delayNode.connect(lpf);
+          lpf.connect(fb);
+          fb.connect(this.delayNode);
+          lpf.connect(wet);
+          wet.connect(this.master);
+
+          const len = this.ctx.sampleRate * 2;
+          this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) this.stopBeam();
+        return this.muted;
+      }
+
+      connectOut(node, wet = true) {
+        node.connect(this.master);
+        if (wet && this.delayNode) node.connect(this.delayNode);
+      }
+
+      playFireball(isMega = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = isMega ? 0.75 : 0.28;
+
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(isMega ? 115 : 165, now);
+        sub.frequency.exponentialRampToValueAtTime(isMega ? 28 : 50, now + dur);
+        sg.gain.setValueAtTime(isMega ? 0.58 : 0.28, now);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        sub.connect(sg);
+        this.connectOut(sg, false);
+        sub.start(now);
+        sub.stop(now + dur + 0.02);
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bpf = this.ctx.createBiquadFilter();
+        bpf.type = 'bandpass';
+        bpf.Q.setValueAtTime(1.5, now);
+        bpf.frequency.setValueAtTime(isMega ? 950 : 1450, now);
+        bpf.frequency.exponentialRampToValueAtTime(160, now + dur);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(isMega ? 0.45 : 0.22, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(bpf);
+        bpf.connect(ng);
+        this.connectOut(ng, true);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
+      }
+
+      playExplosion(big = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = big ? 0.85 : 0.35;
+
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'triangle';
+        sub.frequency.setValueAtTime(big ? 92 : 135, now);
+        sub.frequency.exponentialRampToValueAtTime(22, now + dur);
+        sg.gain.setValueAtTime(big ? 0.65 : 0.32, now);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        sub.connect(sg);
+        this.connectOut(sg, false);
+        sub.start(now);
+        sub.stop(now + dur + 0.02);
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(big ? 1200 : 850, now);
+        lpf.frequency.exponentialRampToValueAtTime(85, now + dur);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(big ? 0.5 : 0.24, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(lpf);
+        lpf.connect(ng);
+        this.connectOut(ng, true);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
+      }
+
+      playLightning() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const hpf = this.ctx.createBiquadFilter();
+        hpf.type = 'highpass';
+        hpf.frequency.setValueAtTime(1800, now);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.32, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        noise.connect(hpf);
+        hpf.connect(ng);
+        this.connectOut(ng, true);
+        noise.start(now);
+        noise.stop(now + 0.24);
+
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.34);
+        og.gain.setValueAtTime(0.24, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(og);
+        this.connectOut(og, true);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }
+
+      playSlash(isParry = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bpf = this.ctx.createBiquadFilter();
+        bpf.type = 'bandpass';
+        bpf.frequency.setValueAtTime(2600, now);
+        bpf.frequency.exponentialRampToValueAtTime(420, now + 0.18);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.28, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        noise.connect(bpf);
+        bpf.connect(ng);
+        this.connectOut(ng, true);
+        noise.start(now);
+        noise.stop(now + 0.22);
+
+        if (isParry) {
+          [880, 1318.5, 1760].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = i === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.24 / (i + 1), now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.connect(g);
+            this.connectOut(g, true);
+            osc.start(now);
+            osc.stop(now + 0.58);
+          });
+        }
+      }
+
+      playShieldBreak() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [1480, 1980, 2640].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.025);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.5, now + 0.35);
+          g.gain.setValueAtTime(0.18, now + idx * 0.025);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now + idx * 0.025);
+          osc.stop(now + 0.4);
+        });
+        this.playExplosion(false);
+      }
+
+      playIceShard() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [1680, 2240].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.14);
+          g.gain.setValueAtTime(0.13 / (i + 1), now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        });
+      }
+
+      playIceShatter() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const hpf = this.ctx.createBiquadFilter();
+        hpf.type = 'highpass';
+        hpf.frequency.setValueAtTime(3200, now);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.24, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        noise.connect(hpf);
+        hpf.connect(ng);
+        this.connectOut(ng, true);
+        noise.start(now);
+        noise.stop(now + 0.18);
+      }
+
+      playTornado() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bpf = this.ctx.createBiquadFilter();
+        bpf.type = 'bandpass';
+        bpf.Q.setValueAtTime(2.6, now);
+        bpf.frequency.setValueAtTime(280, now);
+        bpf.frequency.exponentialRampToValueAtTime(1150, now + 0.35);
+        bpf.frequency.exponentialRampToValueAtTime(320, now + 0.9);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.38, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+        noise.connect(bpf);
+        bpf.connect(ng);
+        this.connectOut(ng, true);
+        noise.start(now);
+        noise.stop(now + 0.98);
+      }
+
+      playSealStep(step) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const freqs = [440, 659.25, 987.77];
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freqs[Math.min(2, step)], now);
+        osc.frequency.exponentialRampToValueAtTime(freqs[Math.min(2, step)] * 1.25, now + 0.22);
+        g.gain.setValueAtTime(0.26, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(g);
+        this.connectOut(g, true);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      }
+
+      stopBeam() {}
+
+      playHit() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(185, now);
+        osc.frequency.exponentialRampToValueAtTime(58, now + 0.08);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(g);
+        this.connectOut(g, false);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      playShieldBlock() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [520, 780].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.15, now + 0.16);
+          g.gain.setValueAtTime(0.18 / (idx + 1), now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        });
+      }
+
+      playUpgrade() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+          g.gain.setValueAtTime(0.16, now + idx * 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.35);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now + idx * 0.065);
+          osc.stop(now + idx * 0.065 + 0.38);
+        });
+      }
+
+      playBossWarning() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [0, 0.38].forEach(offset => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(92, now + offset);
+          osc.frequency.linearRampToValueAtTime(55, now + offset + 0.34);
+          const lpf = this.ctx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.setValueAtTime(420, now + offset);
+          g.gain.setValueAtTime(0.32, now + offset);
+          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.36);
+          osc.connect(lpf);
+          lpf.connect(g);
+          this.connectOut(g, true);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.38);
+        });
+      }
+
+      playPlayerDamage() {
+        if (this.muted || !this.ctx) return;
+        this.playExplosion(false);
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.linearRampToValueAtTime(36, now + 0.28);
+        g.gain.setValueAtTime(0.25, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(g);
+        this.connectOut(g, false);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }
+
+      playUltimate() {
+        if (this.muted || !this.ctx) return;
+        this.playExplosion(true);
+        const now = this.ctx.currentTime;
+        [220, 330, 440, 660].forEach(f => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.25, now + 1.15);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now);
+          osc.stop(now + 1.22);
+        });
+      }
+    }
+
+    const sfx = new CinematicAudio();
+
+    // ---------------------------------------------------------------------------
+    // 3. DOM 參照與狀態
+    // ---------------------------------------------------------------------------
+    const video = document.getElementById('cameraVideo');
+    const threeContainer = document.getElementById('threeContainer');
+    const overlayCanvas = document.getElementById('overlayCanvas');
+    const octx = overlayCanvas.getContext('2d');
+
+    const hudEl = document.getElementById('hud');
+    const bottomDeckEl = document.getElementById('bottomDeck');
+    const hpBarEl = document.getElementById('hpBar');
+    const hpTextEl = document.getElementById('hpText');
+    const manaBarEl = document.getElementById('manaBar');
+    const manaTextEl = document.getElementById('manaText');
+    const manaContainerEl = document.getElementById('manaContainer');
+    const chargeBarEl = document.getElementById('chargeBar');
+    const chargeTextEl = document.getElementById('chargeText');
+    const waveTextEl = document.getElementById('waveText');
+    const remainTextEl = document.getElementById('remainText');
+    const scoreTextEl = document.getElementById('scoreText');
+    const gestureIconEl = document.getElementById('gestureIcon');
+    const gestureLabelEl = document.getElementById('gestureLabel');
+    const switchCamBtnEl = document.getElementById('switchCamBtn');
+    const vibeBtnEl = document.getElementById('vibeBtn');
+    const muteBtnEl = document.getElementById('muteBtn');
+    const bossHudEl = document.getElementById('bossHud');
+    const bossNameTextEl = document.getElementById('bossNameText');
+    const bossHpTextEl = document.getElementById('bossHpText');
+    const bossHpBarEl = document.getElementById('bossHpBar');
+    const btnCastUltEl = document.getElementById('btnCastUlt');
+    const ultComboHudEl = document.getElementById('ultComboHud');
+    const sealStepEls = [
+      document.getElementById('sealStep1'),
+      document.getElementById('sealStep2'),
+      document.getElementById('sealStep3')
+    ];
+
+    const startScreenEl = document.getElementById('startScreen');
+    const upgradeScreenEl = document.getElementById('upgradeScreen');
+    const loadingOverlayEl = document.getElementById('loadingOverlay');
+    const loadingTextEl = document.getElementById('loadingText');
+    const cameraErrorBoxEl = document.getElementById('cameraErrorBox');
+    const gameOverScreenEl = document.getElementById('gameOverScreen');
+
+    const MAX_WAVE = 20;
+
+    let stats = {};
+    function resetStats() {
+      stats = {
+        fireDamage: 38,
+        fireCount: 1,
+        megaDamage: 205,
+        megaRadius: 7.8,
+        iceDamage: 30,
+        iceCount: 3,
+        iceSlow: 0.28,
+        iceFreezeChance: 0.22,
+        lightningDamage: 56,
+        lightningChains: 3,
+        tornadoDamage: 68,
+        tornadoRadius: 6.2,
+        tornadoDuration: 4.8,
+        tornadoSpeed: 9.5,
+        slashDamage: 74,
+        chargeSpeed: 68,
+        manaRegen: 4.6,
+        cooldownMult: 1.0
+      };
+    }
+    resetStats();
+
+    const UPGRADE_POOL = [
+      {
+        id: 'fire_dmg', icon: '🔥', title: '熾焰星核', color: 'text-orange-300',
+        desc: '3D 火球與流星爆傷害 +32%，爆炸衝擊半徑擴大',
+        apply: () => { stats.fireDamage *= 1.32; stats.megaDamage *= 1.32; stats.megaRadius += 1.5; }
+      },
+      {
+        id: 'fire_multi', icon: '☄️', title: '多重烈焰陣', color: 'text-amber-300',
+        desc: '每次開火額外多射出 +1 顆 3D 追蹤火球（最多 5 顆）',
+        apply: () => { stats.fireCount = Math.min(5, stats.fireCount + 1); }
+      },
+      {
+        id: 'ice_barrage', icon: '🧊', title: '萬箭冰槍陣', color: 'text-cyan-300',
+        desc: '冰槍齊射數量 +2、傷害 +28%，凍結機率提升至 +15%',
+        apply: () => { stats.iceCount = Math.min(7, stats.iceCount + 2); stats.iceDamage *= 1.28; stats.iceFreezeChance = Math.min(0.65, stats.iceFreezeChance + 0.15); }
+      },
+      {
+        id: 'chain_thunder', icon: '⚡', title: '破盾天雷鏈', color: 'text-indigo-300',
+        desc: '3D 空間電弧傷害 +32%，額外彈跳 +1 個目標',
+        apply: () => { stats.lightningDamage *= 1.32; stats.lightningChains += 1; }
+      },
+      {
+        id: 'wind_tornado', icon: '🌪️', title: '狂風滅世龍捲', color: 'text-emerald-300',
+        desc: '3D 龍捲風吸捲半徑 +25%、持續 +1.2 秒、風刃傷害 +38%',
+        apply: () => { stats.tornadoRadius *= 1.25; stats.tornadoDuration += 1.2; stats.tornadoDamage *= 1.38; }
+      },
+      {
+        id: 'slash_master', icon: '⚔️', title: '居合彈反劍氣', color: 'text-yellow-300',
+        desc: '3D 新月斬擊與彈反威力 +45%',
+        apply: () => { stats.slashDamage *= 1.45; }
+      },
+      {
+        id: 'fast_charge', icon: '💥', title: '瞬時過載蓄力', color: 'text-orange-200',
+        desc: '握拳蓄力速度 +55%，過載流星爆傷害 +35%',
+        apply: () => { stats.chargeSpeed *= 1.55; stats.megaDamage *= 1.35; }
+      },
+      {
+        id: 'vitality', icon: '💖', title: '聖泉生命祝福', color: 'text-rose-300',
+        desc: '最大生命 +25，並立即回復 45 點生命值',
+        apply: () => { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 45); }
+      },
+      {
+        id: 'mana_flow', icon: '✨', title: '星辰共鳴', color: 'text-purple-300',
+        desc: '星辰能量充能速度 +40%，並立即獲得 30% 能量',
+        apply: () => { stats.manaRegen *= 1.4; state.mana = Math.min(state.maxMana, state.mana + 30); }
+      },
+      {
+        id: 'haste', icon: '🌀', title: '疾速詠唱', color: 'text-sky-300',
+        desc: '所有 3D 魔法冷卻縮短 18%',
+        apply: () => { stats.cooldownMult = Math.max(0.45, stats.cooldownMult * 0.82); }
+      }
+    ];
+
+    const state = {
+      running: false,
+      pausedForUpgrade: false,
+      mode: 'fallback',
+      facingMode: 'environment',
+      activeElement: 'fire',
+      width: window.innerWidth,
+      height: window.innerHeight,
+      hp: 100,
+      maxHp: 100,
+      mana: 40,
+      maxMana: 100,
+      charge: 0,
+      score: 0,
+      wave: 1,
+      kills: 0,
+      waveQueue: [],
+      hitstop: 0,
+      screenShake: 0,
+      damageFlash: 0,
+      whiteFlash: 0,
+      ultFlash: 0,
+      shieldActive: false,
+      circleDeploy: 0,
+      lastTime: 0,
+      spawnTimer: 0.9,
+      fireCooldown: 0,
+      iceCooldown: 0,
+      lightningCooldown: 0,
+      windCooldown: 0,
+      slashCooldown: 0,
+      ultCooldown: 0,
+      ultComboStep: 0,
+      ultComboTimer: 0,
+      waveBannerTimer: 0,
+      waveBannerText: ''
+    };
+
+    // ---------------------------------------------------------------------------
+    // 4. Three.js 3D 場景、燈光與程序化紋理初始化
+    // ---------------------------------------------------------------------------
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 160);
+    camera.position.set(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    threeContainer.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xd8b4fe, 0.78);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    dirLight.position.set(6, 12, 10);
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+    rimLight.position.set(-8, -4, -14);
+    scene.add(rimLight);
+
+    const castLight = new THREE.PointLight(0xf97316, 0, 22);
+    scene.add(castLight);
+
+    // 程序化繪製高精細奧術符文魔法陣紋理
+    function createRuneTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const cx = 256, cy = 256;
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 12;
+
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(cx, cy, 232, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 206, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 134, 0, Math.PI * 2); ctx.stroke();
+
+      // 雙六芒星幾何陣紋
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3 + (k * Math.PI) / 3 - Math.PI / 2;
+          const x = cx + Math.cos(a) * 204;
+          const y = cy + Math.sin(a) * 204;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // 外環奧術刻度與星點
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 206, cy + Math.sin(a) * 206);
+        ctx.lineTo(cx + Math.cos(a) * 232, cy + Math.sin(a) * 232);
+        ctx.stroke();
+        if (i % 2 === 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * 170, cy + Math.sin(a) * 170, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 程序化柔和發光粒子紋理
+    function createGlowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.32, 'rgba(255,255,255,0.75)');
+      grad.addColorStop(0.7, 'rgba(255,255,255,0.18)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const runeTexture = createRuneTexture();
+    const glowTexture = createGlowTexture();
+
+    // ---------------------------------------------------------------------------
+    // 5. 免鏡頭模式專屬：3D 奧術星界神殿背景
+    // ---------------------------------------------------------------------------
+    const templeEnvGroup = new THREE.Group();
+    const starPositions = [];
+    for (let i = 0; i < 420; i++) {
+      starPositions.push(
+        (Math.random() - 0.5) * 95,
+        (Math.random() - 0.5) * 65,
+        -12 - Math.random() * 65
+      );
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+    const starField = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({ color: 0xc4b5fd, size: 0.42, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending })
+    );
+    templeEnvGroup.add(starField);
+
+    const gridHelper = new THREE.GridHelper(90, 30, 0x7c3aed, 0x1e1b4b);
+    gridHelper.position.set(0, -10.5, -24);
+    templeEnvGroup.add(gridHelper);
+
+    const pillars = [];
+    const pillarMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1b4b, emissive: 0x4c1d95, emissiveIntensity: 0.45, roughness: 0.5, metalness: 0.6
+    });
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const row = Math.floor(i / 2);
+      const pillar = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 0), pillarMat);
+      pillar.scale.set(0.9, 3.6, 0.9);
+      pillar.position.set(side * (13 + row * 2.2), -2 + (row % 2) * 2.5, -18 - row * 11);
+      templeEnvGroup.add(pillar);
+      pillars.push(pillar);
+    }
+    scene.add(templeEnvGroup);
+
+    // ---------------------------------------------------------------------------
+    // 6. 玩家 3D 精巧指尖魔法陣 + 精巧 3D 聖光圓盾（不再遮擋手機畫面！）
+    // ---------------------------------------------------------------------------
+    const playerCircleGroup = new THREE.Group();
+    const outerCircleMat = new THREE.MeshBasicMaterial({
+      map: runeTexture, color: 0xf97316, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const outerCircleMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.85), outerCircleMat);
+    playerCircleGroup.add(outerCircleMesh);
+
+    const innerCircleMat = new THREE.MeshBasicMaterial({
+      map: runeTexture, color: 0xfde047, transparent: true, opacity: 0.7,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const innerCircleMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), innerCircleMat);
+    innerCircleMesh.position.z = 0.14;
+    playerCircleGroup.add(innerCircleMesh);
+
+    // 蓄力過載 3D 星核球
+    const chargeCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending
+    });
+    const chargeCoreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), chargeCoreMat);
+    chargeCoreMesh.position.z = 0.22;
+    chargeCoreMesh.visible = false;
+    playerCircleGroup.add(chargeCoreMesh);
+
+    playerCircleGroup.visible = false;
+    scene.add(playerCircleGroup);
+
+    // 精巧 3D 聖光圓盾（符文外環 + 微光能量盾面，不遮擋視線）
+    const shieldGroup = new THREE.Group();
+    const shieldRingMat = new THREE.MeshBasicMaterial({
+      map: runeTexture, color: 0x38bdf8, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const shieldRing = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), shieldRingMat);
+    const shieldHexMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending
+    });
+    const shieldMesh = new THREE.Mesh(new THREE.CircleGeometry(1.22, 6), shieldHexMat);
+    shieldMesh.position.z = 0.08;
+    const shieldInnerMat = new THREE.MeshBasicMaterial({
+      color: 0x0ea5e9, transparent: true, opacity: 0.14, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const shieldInner = new THREE.Mesh(new THREE.CircleGeometry(1.2, 6), shieldInnerMat);
+    shieldGroup.add(shieldRing, shieldMesh, shieldInner);
+    shieldGroup.position.set(0, -0.4, -7.2);
+    shieldGroup.visible = false;
+    scene.add(shieldGroup);
+
+    // ---------------------------------------------------------------------------
+    // 7. 遊戲 3D 實體陣列與輔助投影工具
+    // ---------------------------------------------------------------------------
+    let portals = [];
+    let monsters = [];
+    let projectiles = [];     // 3D 火球、過載流星爆、3D 冰槍冰塊
+    let tornadoes = [];       // 3D 橫掃龍捲風
+    let enemyOrbs = [];
+    let slashes = [];         // 3D 新月斬擊劍氣
+    let particles3D = [];     // 3D 爆炸與冰晶碎塊
+    let shockwaves3D = [];    // 3D 擴散光環
+    let lightnings3D = [];    // 3D 空間折線閃電
+    let floatingTexts = [];   // 2D 清晰傷害數字
+
+    const raycaster = new THREE.Raycaster();
+    const tmpVec = new THREE.Vector3();
+
+    // 螢幕座標 (px) 轉 3D 空間中某個 z 深度平面上的點
+    function screenToWorld(sx, sy, targetZ = -8) {
+      const ndcX = (sx / state.width) * 2 - 1;
+      const ndcY = -(sy / state.height) * 2 + 1;
+      raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
+      const t = (targetZ - raycaster.ray.origin.z) / raycaster.ray.direction.z;
+      return raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(t));
+    }
+
+    // 3D 世界座標轉螢幕像素座標 (用於繪製 2D 浮動數字與怪物血條)
+    function worldToScreen(pos) {
+      tmpVec.copy(pos).project(camera);
+      return {
+        x: (tmpVec.x * 0.5 + 0.5) * state.width,
+        y: (-tmpVec.y * 0.5 + 0.5) * state.height,
+        visible: tmpVec.z < 1
+      };
+    }
+
+    function clearAllEntities() {
+      const lists = [portals, monsters, projectiles, tornadoes, enemyOrbs, slashes, particles3D, shockwaves3D, lightnings3D];
+      for (const list of lists) {
+        for (const item of list) {
+          if (item.mesh) scene.remove(item.mesh);
+          if (item.warnLine) scene.remove(item.warnLine);
+        }
+        list.length = 0;
+      }
+      floatingTexts = [];
+    }
+
+    // ---------------------------------------------------------------------------
+    // 8. 邪惡多組件 3D 魔物工廠 (Dark Eldritch Procedural 3D Models)
+    // ---------------------------------------------------------------------------
+    function createMonsterMesh(type) {
+      const group = new THREE.Group();
+      const parts = {};
+
+      if (type === 'slime' || type === 'miniSlime') {
+        // 🕷️ 腐蝕深淵蛛魔（暗黑甲殼 + 毒綠脈衝核心 + 6 隻尖刺蛛足 + 6 顆猩紅複眼）
+        const s = type === 'miniSlime' ? 0.58 : 1.0;
+        const carapaceMat = new THREE.MeshStandardMaterial({
+          color: 0x1e1028, emissive: 0x581c87, emissiveIntensity: 0.45, roughness: 0.35, metalness: 0.72
+        });
+        const body = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35 * s, 0), carapaceMat);
+        body.scale.set(1.15, 0.85, 1.05);
+        group.add(body);
+        parts.body = body;
+        parts.mainMat = carapaceMat;
+
+        // 毒液發光背刺
+        const spikeMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.9 });
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 1.2 * s, 5), spikeMat);
+          sp.position.set(Math.cos(a) * 0.75 * s, 0.95 * s, Math.sin(a) * 0.65 * s);
+          sp.rotation.z = -Math.cos(a) * 0.4;
+          group.add(sp);
+        }
+
+        // 6 隻尖銳鐮刀蛛足
+        const legGroup = new THREE.Group();
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x7f1d1d, emissiveIntensity: 0.4, metalness: 0.8 });
+        for (let i = 0; i < 6; i++) {
+          const side = i < 3 ? -1 : 1;
+          const row = (i % 3) - 1;
+          const leg = new THREE.Mesh(new THREE.ConeGeometry(0.18 * s, 2.5 * s, 4), legMat);
+          leg.position.set(side * 1.55 * s, -0.35 * s + row * 0.25 * s, row * 0.55 * s);
+          leg.rotation.z = side * 2.25;
+          legGroup.add(leg);
+        }
+        group.add(legGroup);
+        parts.legGroup = legGroup;
+
+        // 6 顆猩紅複眼 + 尖牙
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
+        [[-0.55, 0.2], [-0.25, 0.32], [0.25, 0.32], [0.55, 0.2], [-0.38, 0.0], [0.38, 0.0]].forEach(([ex, ey]) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.14 * s, 8, 8), eyeMat);
+          eye.position.set(ex * s, ey * s, 1.22 * s);
+          group.add(eye);
+        });
+        const fangMat = new THREE.MeshBasicMaterial({ color: 0xfef2f2 });
+        [-0.32, 0.32].forEach(fx => {
+          const fang = new THREE.Mesh(new THREE.ConeGeometry(0.14 * s, 0.65 * s, 5), fangMat);
+          fang.position.set(fx * s, -0.58 * s, 1.15 * s);
+          fang.rotation.x = Math.PI;
+          group.add(fang);
+        });
+
+      } else if (type === 'eye') {
+        // 👁️ 深淵邪眼魔導（暗紅肉膜球體 + 血瞳裂眼 + 6 條觸手眼柄 + 獠牙巨口 + 暗金鋸齒環）
+        const fleshMat = new THREE.MeshStandardMaterial({
+          color: 0x3b0724, emissive: 0x701a75, emissiveIntensity: 0.4, roughness: 0.45, metalness: 0.35
+        });
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(1.42, 18, 18), fleshMat);
+        group.add(sclera);
+        parts.mainMat = fleshMat;
+
+        const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.88, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfecdd3 }));
+        eyeWhite.position.set(0, 0.2, 0.82);
+        const iris = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.16, 18), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+        iris.rotation.x = Math.PI / 2;
+        iris.position.set(0, 0.2, 1.62);
+        const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.82, 0.12), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+        pupil.position.set(0, 0.2, 1.7);
+        group.add(eyeWhite, iris, pupil);
+
+        // 下顎尖銳獠牙
+        const toothMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+        for (let i = -2; i <= 2; i++) {
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.52, 4), toothMat);
+          tooth.position.set(i * 0.26, -0.78, 1.12);
+          tooth.rotation.x = Math.PI;
+          group.add(tooth);
+        }
+
+        // 6 條外輻射觸手眼柄
+        const stalkGroup = new THREE.Group();
+        const stalkMat = new THREE.MeshStandardMaterial({ color: 0x4c0519, emissive: 0x9f1239, emissiveIntensity: 0.35 });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + 0.3;
+          const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 1.65, 6), stalkMat);
+          stalk.position.set(Math.cos(a) * 1.75, Math.sin(a) * 1.75, -0.1);
+          stalk.rotation.z = a - Math.PI / 2;
+          const miniEye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+          miniEye.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, 0.05);
+          stalkGroup.add(stalk, miniEye);
+        }
+        group.add(stalkGroup);
+        parts.ring1 = stalkGroup;
+
+        const ring2 = new THREE.Mesh(
+          new THREE.TorusGeometry(2.35, 0.07, 6, 18),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e, wireframe: true })
+        );
+        group.add(ring2);
+        parts.ring2 = ring2;
+
+      } else if (type === 'wisp') {
+        // ☠️ 幽冥鐮刀死神（破敗斗篷 + 慘白骷髏頭 + 雙肩骨刺 + 巨型旋轉幽冥鐮刀）
+        const cloakMat = new THREE.MeshStandardMaterial({
+          color: 0x090d16, emissive: 0x064e3b, emissiveIntensity: 0.55, roughness: 0.6, metalness: 0.4
+        });
+        const cloak = new THREE.Mesh(new THREE.ConeGeometry(1.35, 3.2, 7), cloakMat);
+        cloak.position.y = -0.35;
+        group.add(cloak);
+        parts.body = cloak;
+        parts.mainMat = cloakMat;
+
+        // 兜帽內的骷髏面具與毒綠鬼火雙眼
+        const skull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 0), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+        skull.position.set(0, 0.85, 0.38);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+        const eL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.15), eyeMat);
+        eL.position.set(-0.24, 0.92, 0.98);
+        eL.rotation.z = -0.25;
+        const eR = eL.clone();
+        eR.position.x = 0.24;
+        eR.rotation.z = 0.25;
+        group.add(skull, eL, eR);
+
+        // 巨型旋轉 3D 鐮刀
+        const scytheGroup = new THREE.Group();
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.4, 6), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 }));
+        const blade = new THREE.Mesh(
+          new THREE.TorusGeometry(1.45, 0.14, 6, 16, Math.PI * 0.78),
+          new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide })
+        );
+        blade.position.set(0.95, 1.55, 0);
+        blade.rotation.z = -0.4;
+        scytheGroup.add(handle, blade);
+        scytheGroup.position.set(1.5, 0.1, 0.4);
+        group.add(scytheGroup);
+        parts.scythe = scytheGroup;
+
+      } else if (type === 'skull') {
+        // 👹 煉獄雙斧惡魔（漆黑熔岩惡魔頭 + 雙螺旋巨角 + 火焰下顎 + 雙把環繞燃燒戰斧）
+        const demonMat = new THREE.MeshStandardMaterial({
+          color: 0x1c0a0a, emissive: 0x991b1b, emissiveIntensity: 0.6, roughness: 0.4, metalness: 0.55
+        });
+        const cranium = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 1), demonMat);
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.85, 1.4), demonMat);
+        jaw.position.set(0, -1.15, 0.2);
+        group.add(cranium, jaw);
+        parts.mainMat = demonMat;
+
+        // 彎曲惡魔雙巨角
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.85 });
+        [-1, 1].forEach(side => {
+          const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.5, 6), hornMat);
+          h1.position.set(side * 1.45, 1.5, -0.1);
+          h1.rotation.z = -side * 0.62;
+          const h2 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.6, 5), hornMat);
+          h2.position.set(side * 2.2, 2.4, 0.25);
+          h2.rotation.z = side * 0.35;
+          group.add(h1, h2);
+        });
+
+        // 烈焰怒眼與鋸齒獠牙
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        [-0.55, 0.55].forEach(side => {
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.25), eyeMat);
+          eye.position.set(side, 0.05, 1.38);
+          eye.rotation.z = side < 0 ? -0.35 : 0.35;
+          group.add(eye);
+        });
+
+        // 雙把自轉烈焰戰斧
+        const axeOrbit = new THREE.Group();
+        const axeMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+        [-2.7, 2.7].forEach(ax => {
+          const axe = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), axeMat);
+          axe.scale.set(0.35, 1.4, 0.9);
+          axe.position.set(ax, 0, 0.3);
+          axeOrbit.add(axe);
+        });
+        group.add(axeOrbit);
+        parts.ring1 = axeOrbit;
+
+      } else if (type === 'golem') {
+        // 🗿 末日黑曜石魔像（重型菱角裝甲 + 熔岩裂核 + 巨型尖刺重拳 + 紅眼戰盔）
+        const rockMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a, emissive: 0x334155, emissiveIntensity: 0.35, roughness: 0.7, metalness: 0.75
+        });
+        const torso = new THREE.Mesh(new THREE.OctahedronGeometry(2.05, 1), rockMat);
+        torso.scale.set(1.1, 1.25, 0.9);
+        group.add(torso);
+        parts.mainMat = rockMat;
+
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+        core.position.set(0, -0.1, 1.55);
+        group.add(core);
+        parts.core = core;
+
+        // 紅眼戰盔縫隙
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.25, 0.3), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        visor.position.set(0, 1.15, 1.5);
+        group.add(visor);
+
+        // 巨型尖刺雙拳
+        const fistGeo = new THREE.DodecahedronGeometry(1.05, 0);
+        const pL = new THREE.Mesh(fistGeo, rockMat);
+        pL.position.set(-2.7, -0.2, 0.6);
+        const pR = pL.clone();
+        pR.position.x = 2.7;
+        group.add(pL, pR);
+        parts.pL = pL;
+        parts.pR = pR;
+
+      } else if (type === 'boss10') {
+        // 👁️ WAVE 10 巨型 3D BOSS：深淵千眼邪神
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0x1e052b, emissive: 0x6b21a8, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.55
+        });
+        const body = new THREE.Mesh(new THREE.IcosahedronGeometry(3.0, 1), bodyMat);
+        group.add(body);
+        parts.mainMat = bodyMat;
+
+        const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(1.75, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfef2f2 }));
+        eyeBall.position.z = 1.65;
+        const iris = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.25, 20), new THREE.MeshBasicMaterial({ color: 0xbe123c }));
+        iris.rotation.x = Math.PI / 2;
+        iris.position.z = 3.25;
+        const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.75, 0.2), new THREE.MeshBasicMaterial({ color: 0x020205 }));
+        pupil.position.z = 3.38;
+        group.add(eyeBall, iris, pupil);
+
+        // 暗黑尖刺王冠
+        const crownMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0xe11d48, emissiveIntensity: 0.7 });
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.6, 5), crownMat);
+          sp.position.set(Math.cos(a) * 2.8, Math.sin(a) * 2.8, -0.3);
+          sp.rotation.z = a - Math.PI / 2;
+          group.add(sp);
+        }
+
+        const halo = new THREE.Mesh(
+          new THREE.PlaneGeometry(12.5, 12.5),
+          new THREE.MeshBasicMaterial({ map: runeTexture, color: 0xf43f5e, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+        );
+        halo.position.z = -1.5;
+        group.add(halo);
+        parts.halo = halo;
+
+        // 8 顆血瞳衛星眼
+        const satGroup = new THREE.Group();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const sEye = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 12), new THREE.MeshStandardMaterial({ color: 0x3b0764 }));
+          const sCore = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff1e42 }));
+          sCore.position.z = 0.5;
+          sEye.add(sCore);
+          sEye.position.set(Math.cos(a) * 5.2, Math.sin(a) * 3.9, 0.5);
+          satGroup.add(sEye);
+        }
+        group.add(satGroup);
+        parts.satGroup = satGroup;
+
+      } else if (type === 'boss20') {
+        // 🐉 WAVE 20 FINAL 3D BOSS：滅世煉獄魔龍皇
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0x120606, emissive: 0xb91c1c, emissiveIntensity: 0.65, roughness: 0.35, metalness: 0.72
+        });
+        const body = new THREE.Mesh(new THREE.DodecahedronGeometry(3.3, 1), bodyMat);
+        group.add(body);
+        parts.mainMat = bodyMat;
+
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xea580c, emissiveIntensity: 0.9 });
+        [-1, 1].forEach(side => {
+          const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.8, 5.2, 7), hornMat);
+          h1.position.set(side * 2.5, 3.0, -0.2);
+          h1.rotation.z = -side * 0.55;
+          const h2 = new THREE.Mesh(new THREE.ConeGeometry(0.45, 3.2, 6), hornMat);
+          h2.position.set(side * 3.8, 1.1, 0.2);
+          h2.rotation.z = -side * 1.15;
+          group.add(h1, h2);
+        });
+
+        // 熾熱龍瞳與熔岩巨牙
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        [-1.15, 1.15].forEach(side => {
+          const e = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.42, 0.4), eyeMat);
+          e.position.set(side, 0.45, 2.95);
+          e.rotation.z = side < 0 ? -0.3 : 0.3;
+          group.add(e);
+        });
+        for (let i = -3; i <= 3; i++) {
+          const fang = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.1, 4), new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+          fang.position.set(i * 0.55, -1.65, 2.6);
+          fang.rotation.x = Math.PI;
+          group.add(fang);
+        }
+
+        // 多骨刺蝙蝠巨翼
+        const wingMat = new THREE.MeshBasicMaterial({ color: 0xea580c, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+        const wL = new THREE.Group();
+        const wR = new THREE.Group();
+        for (let k = 0; k < 3; k++) {
+          const segL = new THREE.Mesh(new THREE.ConeGeometry(1.6 - k * 0.3, 6.8 - k * 1.1, 4), wingMat);
+          segL.position.set(-4.2 - k * 0.6, 1.4 - k * 1.3, -0.8);
+          segL.rotation.z = 1.15 + k * 0.32;
+          wL.add(segL);
+
+          const segR = new THREE.Mesh(new THREE.ConeGeometry(1.6 - k * 0.3, 6.8 - k * 1.1, 4), wingMat);
+          segR.position.set(4.2 + k * 0.6, 1.4 - k * 1.3, -0.8);
+          segR.rotation.z = -1.15 - k * 0.32;
+          wR.add(segR);
+        }
+        group.add(wL, wR);
+        parts.wingL = wL;
+        parts.wingR = wR;
+
+        const halo = new THREE.Mesh(
+          new THREE.PlaneGeometry(14.5, 14.5),
+          new THREE.MeshBasicMaterial({ map: runeTexture, color: 0xf97316, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+        );
+        halo.position.z = -1.8;
+        group.add(halo);
+        parts.halo = halo;
+      }
+
+      // 護盾罩（供魔像與 Boss 使用）
+      const shieldRadius = (type === 'boss20') ? 5.2 : (type === 'boss10' ? 4.6 : 3.0);
+      const shieldMesh3D = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(shieldRadius, 1),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+      );
+      shieldMesh3D.visible = false;
+      group.add(shieldMesh3D);
+      parts.shieldMesh = shieldMesh3D;
+
+      return { group, parts };
+    }
+
+    // ---------------------------------------------------------------------------
+    // 9. 20 關波次與高難度怪物生成
+    // ---------------------------------------------------------------------------
+    function buildWaveQueue(wave) {
+      const queue = [];
+      if (wave === 10) return ['boss10', 'eye', 'wisp', 'skull', 'slime'];
+      if (wave === 20) return ['boss20', 'golem', 'wisp', 'skull', 'eye', 'slime'];
+
+      const count = Math.min(24, 5 + Math.floor(wave * 1.25));
+      for (let i = 0; i < count; i++) {
+        const r = Math.random();
+        if (wave <= 2) queue.push(r < 0.45 ? 'slime' : (r < 0.82 ? 'eye' : 'wisp'));
+        else if (wave <= 5) {
+          if (r < 0.26) queue.push('slime');
+          else if (r < 0.55) queue.push('eye');
+          else if (r < 0.82) queue.push('wisp');
+          else queue.push('skull');
+        } else if (wave <= 9) {
+          if (r < 0.18) queue.push('slime');
+          else if (r < 0.38) queue.push('eye');
+          else if (r < 0.62) queue.push('wisp');
+          else if (r < 0.82) queue.push('skull');
+          else queue.push('golem');
+        } else if (wave <= 15) {
+          if (r < 0.16) queue.push('slime');
+          else if (r < 0.36) queue.push('eye');
+          else if (r < 0.58) queue.push('wisp');
+          else if (r < 0.8) queue.push('skull');
+          else queue.push('golem');
+        } else {
+          if (r < 0.25) queue.push('wisp');
+          else if (r < 0.55) queue.push('skull');
+          else queue.push('golem');
+        }
+      }
+      return queue;
+    }
+
+    function spawnPortalForType(type) {
+      const isBoss = type === 'boss10' || type === 'boss20';
+      const x = isBoss ? 0 : (Math.random() - 0.5) * 16;
+      const y = isBoss ? 1.5 : (Math.random() - 0.35) * 8;
+      const z = isBoss ? -26 : (-28 - Math.random() * 10);
+
+      const pMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(isBoss ? 12 : 5.5, isBoss ? 12 : 5.5),
+        new THREE.MeshBasicMaterial({
+          map: runeTexture, color: isBoss ? 0xf43f5e : 0xc084fc,
+          transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+        })
+      );
+      pMesh.position.set(x, y, z);
+      pMesh.scale.set(0.01, 0.01, 0.01);
+      scene.add(pMesh);
+
+      portals.push({ mesh: pMesh, pos: new THREE.Vector3(x, y, z), type, life: isBoss ? 1.4 : 0.85, maxLife: isBoss ? 1.4 : 0.85, spawned: false });
+    }
+
+    function spawnMonster(pos, type, isMini = false) {
+      const waveScale = 1 + (state.wave - 1) * 0.21;
+      const cfg = {
+        slime:     { hp: 74,   speed: 3.1, score: 120,  hitR: 2.2, dmg: 15, isBoss: false, shield: 0 },
+        miniSlime: { hp: 34,   speed: 5.2, score: 55,   hitR: 1.4, dmg: 9,  isBoss: false, shield: 0 },
+        eye:       { hp: 68,   speed: 3.1, score: 165,  hitR: 2.3, dmg: 16, isBoss: false, shield: 0 },
+        wisp:      { hp: 62,   speed: 4.1, score: 210,  hitR: 2.0, dmg: 22, isBoss: false, shield: 0 },
+        skull:     { hp: 165,  speed: 2.8, score: 310,  hitR: 2.5, dmg: 24, isBoss: false, shield: 0 },
+        golem:     { hp: 220,  speed: 2.1, score: 420,  hitR: 3.0, dmg: 30, isBoss: false, shield: 155 },
+        boss10:    { hp: 2100, speed: 1.3, score: 2800, hitR: 4.6, dmg: 32, isBoss: true,  shield: 380 },
+        boss20:    { hp: 4400, speed: 1.4, score: 7500, hitR: 5.4, dmg: 40, isBoss: true,  shield: 650 }
+      }[type];
+
+      const { group, parts } = createMonsterMesh(type);
+      group.position.copy(pos);
+      scene.add(group);
+
+      const finalHp = cfg.isBoss ? cfg.hp : cfg.hp * waveScale;
+      const finalShield = cfg.shield > 0 ? (cfg.isBoss ? cfg.shield : cfg.shield * waveScale) : 0;
+      if (finalShield > 0 && parts.shieldMesh) parts.shieldMesh.visible = true;
+
+      monsters.push({
+        mesh: group,
+        parts,
+        type,
+        isBoss: cfg.isBoss,
+        hp: finalHp,
+        maxHp: finalHp,
+        shield: finalShield,
+        maxShield: finalShield,
+        speed: cfg.speed,
+        scoreVal: cfg.score,
+        hitR: cfg.hitR,
+        dmg: cfg.dmg,
+        vx: (Math.random() - 0.5) * (type === 'wisp' ? 8.0 : 4.2),
+        vy: (Math.random() - 0.5) * 2.8,
+        hitFlash: 0,
+        squash: 0,
+        slowTimer: 0,
+        freezeTimer: 0,
+        stunTimer: 0,
+        dashTimer: 0,
+        dashWarnTimer: 0,
+        dashCooldown: (type === 'skull' || type === 'slime') ? (2.4 + Math.random() * 1.8) : 999,
+        blinkWarnTimer: 0,
+        blinkCooldown: type === 'wisp' ? (1.9 + Math.random() * 1.4) : 999,
+        warnLine: null,
+        shootTimer: cfg.isBoss ? 1.35 : (1.7 + Math.random() * 1.1),
+        summonTimer: cfg.isBoss ? 7.5 : 999,
+        bobOffset: Math.random() * Math.PI * 2
+      });
+
+      if (cfg.isBoss) {
+        spawnShockwave3D(pos, 0xe879f9, 14);
+        state.screenShake = 0.65;
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 10. 3D 魔法特效與戰鬥系統
+    // ---------------------------------------------------------------------------
+    function spawnParticles3D(pos, colorHex, count = 16, speed = 8) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: glowTexture, color: colorHex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const sp = new THREE.Sprite(mat);
+        sp.position.copy(pos);
+        const s = 0.35 + Math.random() * 0.65;
+        sp.scale.set(s, s, 1);
+        scene.add(sp);
+
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 2,
+          (Math.random() - 0.5) * 2,
+          (Math.random() - 0.5) * 2
+        ).normalize().multiplyScalar(speed * (0.4 + Math.random() * 0.8));
+
+        particles3D.push({ mesh: sp, vel, life: 0.35 + Math.random() * 0.38, maxLife: 0.73 });
+      }
+    }
+
+    function spawnShockwave3D(pos, colorHex, maxScale = 6) {
+      const geo = new THREE.TorusGeometry(1, 0.08, 8, 32);
+      const mat = new THREE.MeshBasicMaterial({
+        color: colorHex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(pos);
+      mesh.lookAt(camera.position);
+      scene.add(mesh);
+      shockwaves3D.push({ mesh, maxScale, life: 0.42, maxLife: 0.42 });
+    }
+
+    function spawnLightning3D(startPos, endPos, colorHex) {
+      const points = [];
+      const steps = 10;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const p = new THREE.Vector3().lerpVectors(startPos, endPos, t);
+        if (i > 0 && i < steps) {
+          p.x += (Math.random() - 0.5) * 1.6;
+          p.y += (Math.random() - 0.5) * 1.6;
+          p.z += (Math.random() - 0.5) * 1.2;
+        }
+        points.push(p);
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1, blending: THREE.AdditiveBlending });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+      lightnings3D.push({ mesh: line, life: 0.28, maxLife: 0.28 });
+    }
+
+    function addFloatingText3D(pos3D, text, color, size = 22) {
+      const scr = worldToScreen(pos3D);
+      if (!scr.visible) return;
+      floatingTexts.push({ x: scr.x, y: scr.y, text, color, size, life: 0.95, maxLife: 0.95 });
+    }
+
+    function addFloatingText2D(x, y, text, color, size = 24) {
+      floatingTexts.push({ x, y, text, color, size, life: 0.95, maxLife: 0.95 });
+    }
+
+    // 尋找準星附近最接近的 3D 怪物（提供流暢磁吸瞄準）
+    function findBestTarget(sx, sy) {
+      let best = null;
+      let bestDist = Infinity;
+      for (const m of monsters) {
+        if (m.hp <= 0) continue;
+        const scr = worldToScreen(m.mesh.position);
+        if (!scr.visible) continue;
+        const d = Math.hypot(scr.x - sx, scr.y - sy);
+        if (d < bestDist) { bestDist = d; best = m; }
+      }
+      return best;
+    }
+
+    // 🔥 發射 3D 追蹤火球
+    function castFireball(sx, sy) {
+      const origin = screenToWorld(sx, sy, -5.5);
+      const sorted = [...monsters].filter(m => m.hp > 0).sort((a, b) => {
+        const sa = worldToScreen(a.mesh.position);
+        const sb = worldToScreen(b.mesh.position);
+        return Math.hypot(sa.x - sx, sa.y - sy) - Math.hypot(sb.x - sx, sb.y - sy);
+      });
+
+      for (let i = 0; i < stats.fireCount; i++) {
+        const target = sorted[i % Math.max(1, sorted.length)];
+        const aimPt = target ? target.mesh.position.clone() : screenToWorld(sx, sy, -26);
+        const dir = aimPt.sub(origin).normalize();
+        const spread = (i - (stats.fireCount - 1) / 2) * 0.08;
+        dir.x += spread;
+        dir.normalize();
+
+        const g = new THREE.Group();
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: 0xf97316, transparent: true, blending: THREE.AdditiveBlending }));
+        glow.scale.set(2.4, 2.4, 1);
+        g.add(core, glow);
+        g.position.copy(origin);
+        scene.add(g);
+
+        projectiles.push({
+          mesh: g, vel: dir.multiplyScalar(42), damage: stats.fireDamage, radius: 0.9, isMega: false, life: 1.6
+        });
+      }
+      castLight.color.setHex(0xf97316);
+      castLight.position.copy(origin);
+      castLight.intensity = 3.2;
+      spawnParticles3D(origin, 0xfb923c, 8, 6);
+      sfx.playFireball(false);
+      haptic(14);
+    }
+
+    // 🧊 3D 極寒冰槍／冰塊齊射（取代雷射！）
+    function castIceShards(sx, sy) {
+      const origin = screenToWorld(sx, sy, -5.8);
+      const sorted = [...monsters].filter(m => m.hp > 0).sort((a, b) => {
+        const sa = worldToScreen(a.mesh.position);
+        const sb = worldToScreen(b.mesh.position);
+        return Math.hypot(sa.x - sx, sa.y - sy) - Math.hypot(sb.x - sx, sb.y - sy);
+      });
+
+      for (let i = 0; i < stats.iceCount; i++) {
+        const target = sorted[i % Math.max(1, sorted.length)];
+        const aimPt = target ? target.mesh.position.clone() : screenToWorld(sx, sy, -26);
+        const dir = aimPt.sub(origin).normalize();
+        const spread = (i - (stats.iceCount - 1) / 2) * 0.085;
+        dir.x += spread;
+        dir.y += (Math.random() - 0.5) * 0.04;
+        dir.normalize();
+
+        // 製作尖銳 3D 冰晶長矛 + 寒霜核心
+        const g = new THREE.Group();
+        const iceMat = new THREE.MeshPhongMaterial({
+          color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.75,
+          shininess: 140, transparent: true, opacity: 0.92
+        });
+        const spear = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.75, 5), iceMat);
+        spear.rotation.x = Math.PI / 2;
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 5), iceMat);
+        tail.rotation.x = -Math.PI / 2;
+        tail.position.z = -1.2;
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTexture, color: 0x38bdf8, transparent: true, blending: THREE.AdditiveBlending
+        }));
+        glow.scale.set(1.8, 1.8, 1);
+        g.add(spear, tail, glow);
+        g.position.copy(origin);
+        g.lookAt(origin.clone().add(dir));
+        scene.add(g);
+
+        projectiles.push({
+          mesh: g, vel: dir.multiplyScalar(48), damage: stats.iceDamage,
+          radius: 0.85, isIce: true, isMega: false, life: 1.5
+        });
+      }
+
+      castLight.color.setHex(0x38bdf8);
+      castLight.position.copy(origin);
+      castLight.intensity = 3.0;
+      spawnParticles3D(origin, 0xbae6fd, 8, 6);
+      sfx.playIceShard();
+      haptic(12);
+    }
+
+    // ☄️ 過載 3D 熾焰流星爆
+    function castMegaMeteor(sx, sy, chargePower) {
+      const origin = screenToWorld(sx, sy, -5.5);
+      const target = findBestTarget(sx, sy);
+      const aimPt = target ? target.mesh.position.clone() : screenToWorld(sx, sy, -26);
+      const dir = aimPt.sub(origin).normalize();
+      const mult = 0.85 + (chargePower / 100) * 0.7;
+
+      const g = new THREE.Group();
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.3, 1),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, wireframe: true })
+      );
+      const core = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 14), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: 0xfde047, transparent: true, blending: THREE.AdditiveBlending }));
+      glow.scale.set(5.5, 5.5, 1);
+      g.add(rock, core, glow);
+      g.position.copy(origin);
+      scene.add(g);
+
+      projectiles.push({
+        mesh: g, vel: dir.multiplyScalar(32), damage: stats.megaDamage * mult,
+        radius: 1.8, blastRadius: stats.megaRadius, isMega: true, life: 2.0
+      });
+
+      spawnShockwave3D(origin, 0xf97316, 4.5);
+      spawnParticles3D(origin, 0xfde047, 22, 10);
+      addFloatingText2D(sx, sy - 40, '☄️ 3D 過載・熾焰流星爆！', '#fde047', 26);
+      state.screenShake = 0.45;
+      sfx.playFireball(true);
+      haptic([40, 30, 75]);
+    }
+
+    // ⚡ 3D 空間九霄破盾天雷
+    function castChainLightning(sx, sy) {
+      const origin = screenToWorld(sx, sy, -5.5);
+      if (monsters.length === 0) {
+        spawnLightning3D(origin, screenToWorld(sx, sy, -26), 0x818cf8);
+        sfx.playLightning();
+        haptic(18);
+        return;
+      }
+
+      const hitSet = new Set();
+      let currPos = origin.clone();
+
+      for (let step = 0; step < stats.lightningChains; step++) {
+        let best = null;
+        let bestScore = Infinity;
+        for (const m of monsters) {
+          if (hitSet.has(m) || m.hp <= 0) continue;
+          const d = currPos.distanceTo(m.mesh.position) * (m.shield > 0 ? 0.45 : 1);
+          if (d < bestScore) { bestScore = d; best = m; }
+        }
+        if (!best) break;
+        hitSet.add(best);
+        spawnLightning3D(currPos, best.mesh.position, 0x38bdf8);
+        spawnLightning3D(currPos, best.mesh.position, 0xc084fc);
+        damageMonster(best, stats.lightningDamage, 1.4, '#818cf8', 'lightning');
+        currPos = best.mesh.position.clone();
+      }
+
+      castLight.color.setHex(0x818cf8);
+      castLight.position.copy(origin);
+      castLight.intensity = 4.0;
+      sfx.playLightning();
+      haptic(22);
+    }
+
+    // 🌪️ 3D 狂風龍捲風橫掃（取代黑洞！）
+    function castTornado(sx, sy) {
+      if (tornadoes.length >= 2) {
+        const old = tornadoes.shift();
+        scene.remove(old.mesh);
+      }
+      const origin = screenToWorld(sx, sy, -8.5);
+      const target = findBestTarget(sx, sy);
+      const aimPos = target ? target.mesh.position.clone() : screenToWorld(sx, sy, -28);
+      const moveDir = new THREE.Vector3(aimPos.x - origin.x, 0, aimPos.z - origin.z).normalize();
+      if (moveDir.lengthSq() < 0.01) moveDir.set(0, 0, -1);
+
+      const g = new THREE.Group();
+      const rings = [];
+      const ringCount = 9;
+      for (let i = 0; i < ringCount; i++) {
+        const t = i / (ringCount - 1);
+        const r = 0.55 + t * 2.65;
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0x34d399 : 0xa7f3d0,
+          transparent: true, opacity: 0.72 - t * 0.25,
+          blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.14 + t * 0.08, 6, 22), ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = -3.8 + t * 8.2;
+        g.add(ring);
+        rings.push(ring);
+      }
+
+      // 內部半透明旋風漏斗
+      const funnelMat = new THREE.MeshBasicMaterial({
+        color: 0x10b981, wireframe: true, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending
+      });
+      const funnel = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 0.45, 8.6, 12, 5, true), funnelMat);
+      funnel.position.y = 0.3;
+      g.add(funnel);
+
+      g.position.set(origin.x, origin.y - 0.5, origin.z);
+      scene.add(g);
+
+      tornadoes.push({
+        mesh: g, rings, funnel,
+        vel: moveDir.multiplyScalar(stats.tornadoSpeed),
+        radius: stats.tornadoRadius,
+        life: stats.tornadoDuration,
+        swayPhase: Math.random() * Math.PI * 2
+      });
+
+      spawnShockwave3D(g.position, 0x34d399, 6.5);
+      addFloatingText3D(g.position, '🌪️ 3D 狂風龍捲襲！', '#34d399', 24);
+      sfx.playTornado();
+      haptic([25, 20, 45]);
+    }
+
+    // ⚔️ 3D 飛翔新月奧術劍氣＋完美彈反！
+    function castArcaneSlash(x1, y1, x2, y2) {
+      if (state.slashCooldown > 0) return;
+      state.slashCooldown = 0.24;
+
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const angle = Math.atan2(-(y2 - y1), x2 - x1);
+      const origin = screenToWorld(mx, my, -6);
+
+      // 建立發光 3D 新月弧形劍氣
+      const arcGeo = new THREE.TorusGeometry(2.6, 0.16, 8, 24, Math.PI * 0.9);
+      const arcMat = new THREE.MeshBasicMaterial({
+        color: 0xfde047, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+      });
+      const slashMesh = new THREE.Mesh(arcGeo, arcMat);
+      slashMesh.position.copy(origin);
+      slashMesh.rotation.z = angle - Math.PI * 0.45;
+      scene.add(slashMesh);
+
+      const dir = screenToWorld(mx, my, -26).sub(origin).normalize();
+      slashes.push({ mesh: slashMesh, vel: dir.multiplyScalar(38), life: 0.45, maxLife: 0.45, hitSet: new Set() });
+
+      // 立即檢測畫面上附近是否有金色彈反法球（放寬判定讓彈反超爽！）
+      let parriedAny = false;
+      for (const orb of enemyOrbs) {
+        if (orb.reflected) continue;
+        const scr = worldToScreen(orb.mesh.position);
+        if (scr.visible && Math.hypot(scr.x - mx, scr.y - my) < 155) {
+          orb.reflected = true;
+          orb.mesh.children[0].material.color.setHex(0xfde047);
+          parriedAny = true;
+          spawnShockwave3D(orb.mesh.position, 0xfde047, 5.5);
+          spawnParticles3D(orb.mesh.position, 0xfde047, 22, 12);
+          addFloatingText3D(orb.mesh.position, '⚔️ 完美彈反 PARRY!', '#fde047', 28);
+        }
+      }
+
+      if (parriedAny) {
+        state.hitstop = 0.055;
+        state.whiteFlash = 0.45;
+        state.screenShake = 0.55;
+        state.mana = Math.min(state.maxMana, state.mana + 18);
+        sfx.playSlash(true);
+        haptic([35, 30, 85]);
+      } else {
+        sfx.playSlash(false);
+        haptic(20);
+      }
+    }
+
+    // 🌠 3D 天降星辰隕石雨大招
+    function castUltimate() {
+      if (state.mana < state.maxMana || state.ultCooldown > 0) return;
+      state.mana = 0;
+      state.ultCooldown = 2.0;
+      state.ultFlash = 1.0;
+      state.whiteFlash = 0.65;
+      state.hitstop = 0.07;
+      state.screenShake = 0.9;
+      sfx.playUltimate();
+      haptic([80, 40, 80, 40, 150]);
+
+      // 清除敵方彈幕
+      for (const orb of enemyOrbs) {
+        spawnParticles3D(orb.mesh.position, 0xc084fc, 8, 8);
+        scene.remove(orb.mesh);
+      }
+      enemyOrbs = [];
+
+      // 對每隻怪物降下 3D 巨型星辰雷柱與爆炸
+      for (const m of monsters) {
+        const skyPos = new THREE.Vector3(m.mesh.position.x, m.mesh.position.y + 18, m.mesh.position.z);
+        spawnLightning3D(skyPos, m.mesh.position, 0xfde047);
+        spawnLightning3D(skyPos, m.mesh.position, 0x38bdf8);
+        spawnShockwave3D(m.mesh.position, 0xf472b6, 9);
+        spawnParticles3D(m.mesh.position, 0xfde047, 24, 14);
+        damageMonster(m, m.isBoss ? 340 : 250, m.isBoss ? 1.5 : 5.0, '#facc15', 'lightning');
+      }
+      addFloatingText2D(state.width / 2, state.height * 0.36, '🌠 三段結印・星辰隕石雨！', '#fde047', 30);
+    }
+
+    // 統一 3D 怪物傷害處理
+    function damageMonster(m, amount, knockbackZ, colorStr = '#fb923c', element = 'fire') {
+      if (m.hp <= 0) return;
+
+      // 打斷閃現刺客紅線預警或惡魔突進蓄力
+      if (m.blinkWarnTimer > 0) {
+        m.blinkWarnTimer = 0;
+        if (m.warnLine) { scene.remove(m.warnLine); m.warnLine = null; }
+        m.stunTimer = 2.0;
+        addFloatingText3D(m.mesh.position, '⚡ 打斷鐮刀偷襲！', '#34d399', 23);
+        haptic([25, 25, 45]);
+      }
+      if (m.dashWarnTimer > 0) {
+        m.dashWarnTimer = 0;
+        m.stunTimer = 1.6;
+        addFloatingText3D(m.mesh.position, '💥 打斷突進！', '#fde047', 22);
+      }
+
+      // 護盾機制
+      if (m.shield > 0) {
+        const shieldDmg = element === 'lightning' ? amount * 3.0 : amount * 0.65;
+        m.shield -= shieldDmg;
+        m.hitFlash = 0.12;
+        m.squash = 0.25;
+
+        if (m.shield <= 0) {
+          m.shield = 0;
+          if (m.parts.shieldMesh) m.parts.shieldMesh.visible = false;
+          m.stunTimer = 2.6;
+          state.hitstop = 0.045;
+          state.screenShake = 0.45;
+          sfx.playShieldBreak();
+          haptic([40, 30, 75]);
+          spawnShockwave3D(m.mesh.position, 0x38bdf8, 7.5);
+          spawnParticles3D(m.mesh.position, 0x67e8f9, 26, 12);
+          addFloatingText3D(m.mesh.position, '💥 3D 護盾擊碎！暈眩！', '#38bdf8', 25);
+        } else {
+          sfx.playHit();
+          spawnParticles3D(m.mesh.position, 0x38bdf8, 6, 7);
+          addFloatingText3D(m.mesh.position, element === 'lightning' ? `⚡破盾 -${Math.round(shieldDmg)}` : `🛡️護盾 -${Math.round(shieldDmg)}`, '#67e8f9', 18);
+          return;
+        }
+      }
+
+      m.hp -= amount;
+      m.hitFlash = 0.14;
+      m.squash = 0.35;
+      m.mesh.position.z = Math.max(-36, m.mesh.position.z - (m.isBoss ? knockbackZ * 0.25 : knockbackZ));
+
+      sfx.playHit();
+      spawnParticles3D(m.mesh.position, parseInt(colorStr.replace('#', '0x'), 16) || 0xfb923c, 8, 8);
+      addFloatingText3D(m.mesh.position, `-${Math.round(amount)}`, colorStr, 20);
+
+      if (m.hp <= 0) {
+        state.score += m.scoreVal;
+        state.kills += 1;
+        state.mana = Math.min(state.maxMana, state.mana + (m.isBoss ? 65 : 12));
+
+        spawnParticles3D(m.mesh.position, 0xc084fc, m.isBoss ? 48 : 22, m.isBoss ? 18 : 11);
+        spawnParticles3D(m.mesh.position, 0xfde047, m.isBoss ? 36 : 14, 12);
+        spawnShockwave3D(m.mesh.position, m.isBoss ? 0xfacc15 : 0xa855f7, m.isBoss ? 14 : 6);
+        addFloatingText3D(m.mesh.position, `+${m.scoreVal}`, '#fde047', m.isBoss ? 32 : 22);
+
+        if (m.isBoss) {
+          state.hitstop = 0.08;
+          state.whiteFlash = 0.55;
+          state.screenShake = 0.85;
+          sfx.playExplosion(true);
+          haptic([90, 50, 140]);
+        } else {
+          sfx.playExplosion(false);
+          haptic(28);
+        }
+
+        // 水晶史萊姆擊破分裂
+        if (m.type === 'slime' && state.wave >= 2) {
+          addFloatingText3D(m.mesh.position, '👾 水晶分裂！', '#d8b4fe', 20);
+          spawnMonster(m.mesh.position.clone().add(new THREE.Vector3(-2.4, 0.5, 0)), 'miniSlime', true);
+          spawnMonster(m.mesh.position.clone().add(new THREE.Vector3(2.4, -0.5, 0)), 'miniSlime', true);
+        }
+
+        if (m.warnLine) { scene.remove(m.warnLine); m.warnLine = null; }
+        scene.remove(m.mesh);
+        updateHUD();
+      }
+    }
+
+    function damagePlayer(amount) {
+      if (state.shieldActive) {
+        const reduced = Math.max(1, Math.floor(amount * 0.12));
+        state.hp = Math.max(0, state.hp - reduced);
+        state.screenShake = 0.2;
+        sfx.playShieldBlock();
+        haptic(25);
+        addFloatingText2D(state.width / 2, state.height * 0.62, `🛡️ 3D 聖光格擋 (-${reduced})`, '#38bdf8', 23);
+      } else {
+        state.hp = Math.max(0, state.hp - amount);
+        state.damageFlash = 0.8;
+        state.screenShake = 0.65;
+        sfx.playPlayerDamage();
+        haptic([85, 45, 95]);
+        addFloatingText2D(state.width / 2, state.height * 0.62, `💥 受到重擊 -${amount}`, '#fb7185', 25);
+      }
+      updateHUD();
+      if (state.hp <= 0) endGame(false);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 11. 相機與超穩手勢追蹤
+    // ---------------------------------------------------------------------------
+    let handsModel = null;
+    let currentStream = null;
+    let isDetecting = false;
+    let detectedHands = [];
+    let prevHandPos = null;
+
+    const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2, lastX: 0, lastY: 0, down: false };
+    const keys = { space: false };
+    let uiHoldShield = false;
+
+    function stopCameraStream() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      video.srcObject = null;
+      video.style.display = 'none';
+    }
+
+    async function initCameraAndHands(isSwitching = false) {
+      cameraErrorBoxEl.classList.add('hidden');
+      loadingOverlayEl.classList.remove('hidden');
+      loadingTextEl.textContent = state.facingMode === 'environment'
+        ? '正在啟動後鏡頭（3D AR 實景模式）...'
+        : '正在啟動前鏡頭...';
+
+      stopCameraStream();
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('此瀏覽器不支援相機存取（請確認網址為 HTTPS）。');
+        }
+
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: state.facingMode }, width: { ideal: 960 }, height: { ideal: 540 } },
+            audio: false
+          });
+        } catch (firstErr) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 } }, audio: false });
+        }
+
+        currentStream = stream;
+        video.srcObject = stream;
+        await new Promise((resolve) => {
+          video.onloadedmetadata = () => { video.play(); resolve(); };
+        });
+
+        const ts = stream.getVideoTracks()[0]?.getSettings?.();
+        if (ts && ts.facingMode) state.facingMode = ts.facingMode === 'user' ? 'user' : 'environment';
+        video.classList.toggle('mirrored', state.facingMode === 'user');
+        video.style.display = 'block';
+        switchCamBtnEl.textContent = state.facingMode === 'environment' ? '🔄 後鏡' : '🔄 前鏡';
+
+        if (!handsModel) {
+          loadingTextEl.textContent = '正在載入手勢感測引擎...';
+          if (typeof Hands === 'undefined') throw new Error('MediaPipe Hands 載入失敗，請確認網路連線。');
+          handsModel = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+          handsModel.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.52, minTrackingConfidence: 0.48 });
+          handsModel.onResults(onHandsResults);
+        }
+
+        await handsModel.send({ image: video });
+        loadingOverlayEl.classList.add('hidden');
+        if (!isSwitching) startGame('ar');
+      } catch (err) {
+        console.warn('AR 鏡頭無法開啟:', err?.name || err);
+        loadingOverlayEl.classList.add('hidden');
+        const isDenied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError' || String(err?.message || '').toLowerCase().includes('permission');
+        cameraErrorBoxEl.innerHTML = `
+          <div class="font-bold text-rose-300 mb-1">📷 ${isDenied ? '攝影機權限被瀏覽器封鎖' : '無法開啟攝影機'}</div>
+          <div class="text-rose-100/90 leading-relaxed mb-2.5">
+            ${isDenied ? '請透過 <strong>HTTPS 網址</strong> 開啟並允許相機權限，或先點下方體驗 3D 奧術神殿模式！' : `原因：${err?.message || '找不到鏡頭'}`}
+          </div>
+          <button id="quickFallbackBtn" class="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer transition">
+            🌌 立即進入「3D 奧術神殿模式」
+          </button>
+        `;
+        cameraErrorBoxEl.classList.remove('hidden');
+        document.getElementById('quickFallbackBtn')?.addEventListener('click', () => startGame('fallback'));
+      }
+    }
+
+    function classifySimpleGesture(lm) {
+      const wrist = lm[0], palmBase = lm[9];
+      const handSize = Math.max(0.05, Math.hypot(palmBase.x - wrist.x, palmBase.y - wrist.y));
+      const d = (tipIdx) => Math.hypot(lm[tipIdx].x - wrist.x, lm[tipIdx].y - wrist.y) / handSize;
+
+      const idxOpen = d(8) > 1.52;
+      const midOpen = d(12) > 1.48;
+      const ringOpen = d(16) > 1.38;
+      const pinkyOpen = d(20) > 1.28;
+
+      // ✊ 握拳：四指收合
+      if (!idxOpen && !midOpen && !ringOpen && !pinkyOpen) return 'fist';
+      // 🖐️ 張掌：至少三指張開且包含無名指或小指
+      if (idxOpen && midOpen && (ringOpen || pinkyOpen)) return 'palm';
+      // ✌️ 剪刀手（結印用）：食指＋中指張開，無名指與小指收合，且指尖分開
+      if (idxOpen && midOpen && !ringOpen && !pinkyOpen) {
+        const spread = Math.hypot(lm[8].x - lm[12].x, lm[8].y - lm[12].y) / handSize;
+        if (spread > 0.26) return 'peace';
+        return 'gun'; // 併攏食指中指也容錯視為雙管手槍
+      }
+      // 🔫👉 手槍姿勢：食指伸出，無名指與小指收合
+      if (idxOpen && !ringOpen && !pinkyOpen) return 'gun';
+
+      return 'palm';
+    }
+
+    function onHandsResults(results) {
+      const list = [];
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const isMirrored = state.facingMode === 'user';
+        for (const lm of results.multiHandLandmarks) {
+          const g = classifySimpleGesture(lm);
+          // 手槍姿勢時精準追蹤「食指尖 (lm[8])」作為槍口；其他姿勢追蹤掌心 (lm[9])
+          const anchor = (g === 'gun') ? lm[8] : lm[9];
+          const nx = isMirrored ? (1 - anchor.x) : anchor.x;
+          list.push({
+            gesture: g,
+            aimPos: { x: nx * state.width, y: anchor.y * state.height }
+          });
+        }
+      }
+      detectedHands = list;
+    }
+
+    function triggerHandDetection() {
+      if (state.mode !== 'ar' || !handsModel || isDetecting || video.readyState < 2) return;
+      isDetecting = true;
+      handsModel.send({ image: video }).catch(() => {}).finally(() => { isDetecting = false; });
+    }
+
+    // ---------------------------------------------------------------------------
+    // 12. 遊戲生命週期與 HUD 更新
+    // ---------------------------------------------------------------------------
+    function startWave(waveNum) {
+      state.wave = waveNum;
+      state.waveQueue = buildWaveQueue(waveNum);
+      state.spawnTimer = 0.5;
+      state.pausedForUpgrade = false;
+
+      for (const orb of enemyOrbs) scene.remove(orb.mesh);
+      enemyOrbs = [];
+
+      if (waveNum === 10) {
+        state.waveBannerText = '⚠️ WAVE 10 3D BOSS：深淵千眼邪神降臨！';
+        state.waveBannerTimer = 3.2;
+        sfx.playBossWarning();
+        haptic([100, 60, 140]);
+      } else if (waveNum === 20) {
+        state.waveBannerText = '🔥 FINAL 3D BOSS：滅世煉獄魔龍皇降臨！';
+        state.waveBannerTimer = 3.5;
+        sfx.playBossWarning();
+        haptic([120, 60, 120, 60, 180]);
+      } else {
+        state.waveBannerText = `✨ WAVE ${waveNum} / ${MAX_WAVE}`;
+        state.waveBannerTimer = 2.0;
+      }
+      updateHUD();
+    }
+
+    function showUpgradeSelection() {
+      state.pausedForUpgrade = true;
+      sfx.playUpgrade();
+      haptic([30, 40, 60]);
+
+      document.getElementById('clearedWaveNum').textContent = state.wave;
+      const nextWave = state.wave + 1;
+      const hintEl = document.getElementById('nextWaveHint');
+      if (nextWave === 10) hintEl.innerHTML = '<span class="text-rose-400 font-bold">⚠️ 下一關迎戰第 10 關 3D Boss【深淵千眼邪神】！記得揮手彈反金色法球！</span>';
+      else if (nextWave === 20) hintEl.innerHTML = '<span class="text-amber-300 font-bold">🔥 最終決戰：第 20 關 3D 魔王【滅世煉獄魔龍皇】即將降臨！</span>';
+      else hintEl.textContent = `準備迎接第 ${nextWave} 波暗黑魔潮，選擇一項能力覺醒：`;
+
+      const shuffled = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+      const container = document.getElementById('upgradeCardsContainer');
+      container.innerHTML = '';
+
+      shuffled.forEach((upg) => {
+        const card = document.createElement('button');
+        card.className = 'upgrade-card rounded-2xl p-4 cursor-pointer flex flex-col justify-between text-left';
+        card.innerHTML = `
+          <div>
+            <div class="text-3xl mb-2">${upg.icon}</div>
+            <div class="font-black text-base ${upg.color} mb-1">${upg.title}</div>
+            <div class="text-xs text-slate-300 leading-relaxed">${upg.desc}</div>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-700/60 text-[11px] font-bold text-amber-300 text-right">點擊覺醒 →</div>
+        `;
+        card.addEventListener('click', () => {
+          upg.apply();
+          haptic(25);
+          upgradeScreenEl.classList.add('hidden');
+          addFloatingText2D(state.width / 2, state.height * 0.4, `${upg.icon} 覺醒【${upg.title}】`, '#fde047', 26);
+          startWave(state.wave + 1);
+        });
+        container.appendChild(card);
+      });
+      upgradeScreenEl.classList.remove('hidden');
+    }
+
+    function startGame(mode) {
+      sfx.init();
+      resetStats();
+      clearAllEntities();
+
+      state.mode = mode;
+      state.running = true;
+      state.pausedForUpgrade = false;
+      state.maxHp = 100;
+      state.hp = 100;
+      state.mana = 40;
+      state.charge = 0;
+      state.score = 0;
+      state.kills = 0;
+      state.hitstop = 0;
+      state.screenShake = 0;
+      state.damageFlash = 0;
+      state.whiteFlash = 0;
+      state.ultFlash = 0;
+      state.shieldActive = false;
+      state.circleDeploy = 0;
+      state.ultComboStep = 0;
+      state.ultComboTimer = 0;
+      prevHandPos = null;
+
+      // AR 模式隱藏 3D 神殿背景以顯示實景相機；免鏡頭模式顯示 3D 奧術神殿
+      templeEnvGroup.visible = (mode === 'fallback');
+      if (mode === 'fallback') {
+        stopCameraStream();
+        switchCamBtnEl.classList.add('hidden');
+      } else {
+        video.style.display = 'block';
+        switchCamBtnEl.classList.remove('hidden');
+      }
+
+      startScreenEl.classList.add('hidden');
+      upgradeScreenEl.classList.add('hidden');
+      gameOverScreenEl.classList.add('hidden');
+      hudEl.classList.remove('hidden');
+      bottomDeckEl.classList.remove('hidden');
+      bossHudEl.classList.add('hidden');
+
+      setActiveElement('fire');
+      startWave(1);
+      state.lastTime = performance.now();
+    }
+
+    function endGame(victory = false) {
+      state.running = false;
+      playerCircleGroup.visible = false;
+      shieldGroup.visible = false;
+      hudEl.classList.add('hidden');
+      bottomDeckEl.classList.add('hidden');
+      upgradeScreenEl.classList.add('hidden');
+
+      document.getElementById('endEmoji').textContent = victory ? '🏆' : '💀';
+      const titleEl = document.getElementById('endTitle');
+      titleEl.textContent = victory ? '3D 奧術大法師・完全制霸！' : '防線失守';
+      titleEl.className = victory
+        ? 'font-fantasy text-2xl sm:text-3xl font-black text-amber-300 mb-1'
+        : 'font-fantasy text-3xl font-black text-rose-400 mb-1';
+      document.getElementById('endSubtitle').textContent = victory
+        ? '你成功彈反 3D 魔王攻勢，封印了全部 20 波異次元裂縫！'
+        : '3D 異次元魔物突破了你的奧術結界';
+
+      document.getElementById('finalWave').textContent = `${state.wave} / ${MAX_WAVE}`;
+      document.getElementById('finalKills').textContent = state.kills;
+      document.getElementById('finalScore').textContent = state.score.toLocaleString();
+      gameOverScreenEl.classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      hpBarEl.style.width = `${Math.max(0, (state.hp / state.maxHp) * 100)}%`;
+      hpTextEl.textContent = `${Math.ceil(state.hp)} / ${state.maxHp}`;
+      const manaPct = Math.min(100, Math.max(0, (state.mana / state.maxMana) * 100));
+      manaBarEl.style.width = `${manaPct}%`;
+      manaTextEl.textContent = `${Math.floor(manaPct)}%`;
+      chargeBarEl.style.width = `${Math.min(100, state.charge)}%`;
+      chargeTextEl.textContent = state.charge >= 55 ? `${Math.floor(state.charge)}% 🔥可轟爆!` : `${Math.floor(state.charge)}%`;
+
+      const ultReady = state.mana >= state.maxMana;
+      manaContainerEl.classList.toggle('ult-ready', ultReady);
+      btnCastUltEl.classList.toggle('opacity-45', !ultReady);
+      btnCastUltEl.classList.toggle('ult-ready', ultReady);
+
+      // 能量 100% 時顯示三段結印進度條
+      ultComboHudEl.classList.toggle('hidden', !ultReady);
+      if (ultReady) {
+        sealStepEls.forEach((el, idx) => {
+          const done = state.ultComboStep > idx;
+          const active = state.ultComboStep === idx;
+          el.className = done
+            ? 'px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 border border-yellow-200 font-black scale-105 transition-all'
+            : active
+              ? 'px-2 py-0.5 rounded-lg bg-purple-700/90 text-amber-200 border border-amber-300 animate-pulse transition-all'
+              : 'px-2 py-0.5 rounded-lg bg-slate-800/80 text-slate-400 border border-slate-600 transition-all';
+        });
+      }
+
+      waveTextEl.textContent = state.wave;
+      remainTextEl.textContent = state.waveQueue.length + portals.length + monsters.length;
+      scoreTextEl.textContent = state.score.toLocaleString();
+
+      const boss = monsters.find(m => m.isBoss);
+      if (boss) {
+        bossHudEl.classList.remove('hidden');
+        bossNameTextEl.textContent = boss.type === 'boss10' ? '👁️ WAVE 10 BOSS：深淵千眼邪神' : '🐉 FINAL BOSS：滅世煉獄魔龍皇';
+        bossHpBarEl.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        bossHpTextEl.textContent = `${Math.ceil(boss.hp)} / ${Math.ceil(boss.maxHp)}`;
+      } else {
+        bossHudEl.classList.add('hidden');
+      }
+    }
+
+    function setGestureBadge(icon, label, colorClass = 'text-cyan-300') {
+      gestureIconEl.textContent = icon;
+      gestureLabelEl.textContent = label;
+      gestureLabelEl.className = `text-[11px] sm:text-xs font-bold ${colorClass}`;
+    }
+
+    function triggerSelectedElement(sx, sy) {
+      if (state.charge >= 55) {
+        castMegaMeteor(sx, sy, state.charge);
+        state.charge = 0;
+        state.fireCooldown = 0.4 * stats.cooldownMult;
+        return { icon: '☄️', label: '3D 過載流星爆！', color: 'text-yellow-300' };
+      }
+
+      if (state.activeElement === 'fire') {
+        if (state.fireCooldown <= 0) {
+          castFireball(sx, sy);
+          state.fireCooldown = 0.28 * stats.cooldownMult;
+        }
+        return { icon: '🔫', label: '手槍・烈焰火球', color: 'text-orange-400' };
+      }
+      if (state.activeElement === 'ice') {
+        if (state.iceCooldown <= 0) {
+          castIceShards(sx, sy);
+          state.iceCooldown = 0.34 * stats.cooldownMult;
+        }
+        return { icon: '🧊', label: '手槍・極寒冰槍', color: 'text-cyan-300' };
+      }
+      if (state.activeElement === 'lightning') {
+        if (state.lightningCooldown <= 0) {
+          castChainLightning(sx, sy);
+          state.lightningCooldown = 0.48 * stats.cooldownMult;
+        }
+        return { icon: '⚡', label: '手槍・破盾天雷', color: 'text-indigo-300' };
+      }
+      if (state.activeElement === 'wind') {
+        if (state.windCooldown <= 0) {
+          castTornado(sx, sy);
+          state.windCooldown = 2.3 * stats.cooldownMult;
+        }
+        return { icon: '🌪️', label: '手槍・狂風龍捲', color: 'text-emerald-300' };
+      }
+      return { icon: '✨', label: '施法中', color: 'text-purple-300' };
+    }
+
+    // ---------------------------------------------------------------------------
+    // 13. 主 3D 更新與渲染迴圈
+    // ---------------------------------------------------------------------------
+    function update(dt, time) {
+      // 免鏡頭神殿背景持續微幅動畫
+      if (templeEnvGroup.visible) {
+        starField.rotation.z = time * 0.00008;
+        pillars.forEach((p, idx) => {
+          p.rotation.y = time * 0.0006 + idx;
+          p.position.y += Math.sin(time * 0.0015 + idx) * 0.006;
+        });
+      }
+
+      if (!state.running || state.pausedForUpgrade) return;
+
+      if (state.hitstop > 0) {
+        state.hitstop -= dt;
+        state.screenShake = Math.max(0, state.screenShake - dt * 1.5);
+        return;
+      }
+
+      state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+      state.iceCooldown = Math.max(0, state.iceCooldown - dt);
+      state.lightningCooldown = Math.max(0, state.lightningCooldown - dt);
+      state.windCooldown = Math.max(0, state.windCooldown - dt);
+      state.slashCooldown = Math.max(0, state.slashCooldown - dt);
+      state.ultCooldown = Math.max(0, state.ultCooldown - dt);
+      state.screenShake = Math.max(0, state.screenShake - dt * 2.4);
+      state.damageFlash = Math.max(0, state.damageFlash - dt * 2.2);
+      state.whiteFlash = Math.max(0, state.whiteFlash - dt * 3.8);
+      state.ultFlash = Math.max(0, state.ultFlash - dt * 2.4);
+      state.waveBannerTimer = Math.max(0, state.waveBannerTimer - dt);
+      castLight.intensity = Math.max(0, castLight.intensity - dt * 12);
+
+      // 三段結印超時重置
+      if (state.ultComboTimer > 0) {
+        state.ultComboTimer -= dt;
+        if (state.ultComboTimer <= 0) state.ultComboStep = 0;
+      }
+
+      state.mana = Math.min(state.maxMana, state.mana + dt * stats.manaRegen);
+      state.shieldActive = false;
+
+      let badge = { icon: '🔫', label: '比出「手槍姿勢」開火', color: 'text-slate-300' };
+      let activeScreenPos = { x: pointer.x, y: pointer.y };
+      let hasCasting = false;
+
+      if (keys.space || uiHoldShield) {
+        state.shieldActive = true;
+        state.mana = Math.min(state.maxMana, state.mana + dt * 15);
+        state.charge = Math.min(100, state.charge + dt * stats.chargeSpeed);
+        badge = { icon: '🛡️', label: `聖光護盾・蓄力 ${Math.floor(state.charge)}%`, color: 'text-amber-300' };
+        hasCasting = true;
+      }
+
+      if (state.mode === 'ar') {
+        triggerHandDetection();
+        if (detectedHands.length > 0 && !state.shieldActive) {
+          const primary = detectedHands[0];
+          activeScreenPos = primary.aimPos;
+
+          // 揮手斬擊與彈反偵測
+          if (prevHandPos) {
+            const dist = Math.hypot(primary.aimPos.x - prevHandPos.x, primary.aimPos.y - prevHandPos.y);
+            if (dist / Math.max(0.016, dt) > Math.max(1050, state.width * 1.45) && dist > 55) {
+              castArcaneSlash(prevHandPos.x, prevHandPos.y, primary.aimPos.x, primary.aimPos.y);
+              badge = { icon: '⚔️', label: '3D 奧術劍氣！', color: 'text-yellow-300' };
+            }
+          }
+          prevHandPos = { ...primary.aimPos };
+
+          // 三段結印大決判定（能量滿 100% 時：✊握拳 ➔ ✌️剪刀 ➔ 🖐️張掌）
+          if (state.mana >= state.maxMana) {
+            if (state.ultComboStep === 0 && primary.gesture === 'fist') {
+              state.ultComboStep = 1;
+              state.ultComboTimer = 4.0;
+              sfx.playSealStep(0);
+              haptic(25);
+              addFloatingText2D(state.width / 2, state.height * 0.34, '✊ 結印 1/3 完成！快比 ✌️ 剪刀！', '#fde047', 22);
+            } else if (state.ultComboStep === 1 && primary.gesture === 'peace') {
+              state.ultComboStep = 2;
+              state.ultComboTimer = 4.0;
+              sfx.playSealStep(1);
+              haptic([25, 20, 35]);
+              addFloatingText2D(state.width / 2, state.height * 0.34, '✌️ 結印 2/3 完成！快張開 🖐️ 手掌解放！', '#f472b6', 23);
+            } else if (state.ultComboStep === 2 && primary.gesture === 'palm') {
+              state.ultComboStep = 0;
+              state.ultComboTimer = 0;
+              sfx.playSealStep(2);
+              castUltimate();
+            }
+          } else {
+            state.ultComboStep = 0;
+          }
+
+          if (primary.gesture === 'fist') {
+            state.shieldActive = true;
+            state.mana = Math.min(state.maxMana, state.mana + dt * 15);
+            state.charge = Math.min(100, state.charge + dt * stats.chargeSpeed);
+            badge = { icon: '✊', label: `握拳護盾・蓄力 ${Math.floor(state.charge)}%`, color: 'text-amber-300' };
+            hasCasting = true;
+          } else if (primary.gesture === 'gun') {
+            badge = triggerSelectedElement(primary.aimPos.x, primary.aimPos.y);
+            hasCasting = true;
+          } else if (primary.gesture === 'peace') {
+            badge = { icon: '✌️', label: state.mana >= state.maxMana ? '結印中・張掌解放！' : '結印手勢 (需滿能量)', color: 'text-fuchsia-300' };
+          } else if (primary.gesture === 'palm') {
+            if (state.charge >= 55) {
+              badge = triggerSelectedElement(primary.aimPos.x, primary.aimPos.y);
+              hasCasting = true;
+            } else {
+              badge = { icon: '🖐️', label: '請比出 🔫 手槍姿勢開火！', color: 'text-amber-200' };
+            }
+          }
+        } else {
+          prevHandPos = null;
+        }
+      }
+
+      if (pointer.down && !state.shieldActive) {
+        activeScreenPos = { x: pointer.x, y: pointer.y };
+        badge = triggerSelectedElement(pointer.x, pointer.y);
+        hasCasting = true;
+      }
+
+      // 精巧 3D 指尖魔法陣（針對直立手機螢幕自動微調大小）
+      state.circleDeploy = hasCasting
+        ? Math.min(1, state.circleDeploy + dt * 7.5)
+        : Math.max(0, state.circleDeploy - dt * 5.0);
+
+      const elemHex = { fire: 0xf97316, ice: 0x38bdf8, lightning: 0x818cf8, wind: 0x34d399 }[state.activeElement] || 0xf97316;
+      const portraitScale = state.width < state.height ? 0.68 : 0.92;
+      if (state.circleDeploy > 0.05 && !state.shieldActive) {
+        playerCircleGroup.visible = true;
+        const cPos = screenToWorld(activeScreenPos.x, activeScreenPos.y, -7.5);
+        playerCircleGroup.position.lerp(cPos, 0.42);
+        playerCircleGroup.scale.setScalar(state.circleDeploy * portraitScale);
+        playerCircleGroup.lookAt(camera.position);
+        outerCircleMat.color.setHex(elemHex);
+        outerCircleMesh.rotation.z = time * 0.0026;
+        innerCircleMesh.rotation.z = -time * 0.0042;
+
+        if (state.charge > 5) {
+          chargeCoreMesh.visible = true;
+          const cs = 0.4 + (state.charge / 100) * 1.4;
+          chargeCoreMesh.scale.setScalar(cs);
+          chargeCoreMesh.rotation.y = time * 0.006;
+          chargeCoreMesh.rotation.x = time * 0.004;
+        } else {
+          chargeCoreMesh.visible = false;
+        }
+      } else {
+        playerCircleGroup.visible = false;
+      }
+
+      // 精巧 3D 聖光圓盾動畫（跟隨手部位置且不遮擋整個畫面）
+      shieldGroup.visible = state.shieldActive;
+      if (state.shieldActive) {
+        const sPos = screenToWorld(activeScreenPos.x, activeScreenPos.y, -7.2);
+        shieldGroup.position.lerp(sPos, 0.3);
+        shieldGroup.scale.setScalar(portraitScale);
+        shieldGroup.lookAt(camera.position);
+        shieldRing.rotation.z = time * 0.002;
+        shieldMesh.rotation.z = -time * 0.0014;
+      }
+
+      if (!state.shieldActive && state.charge > 0) {
+        state.charge = Math.max(0, state.charge - dt * 12);
+      }
+
+      // 微幅 3D 鏡頭視差＋震動
+      const targetCamX = ((activeScreenPos.x / state.width) - 0.5) * 0.9;
+      const targetCamY = -((activeScreenPos.y / state.height) - 0.5) * 0.7;
+      camera.position.x += (targetCamX - camera.position.x) * 0.08;
+      camera.position.y += (targetCamY - camera.position.y) * 0.08;
+      if (state.screenShake > 0) {
+        camera.position.x += (Math.random() - 0.5) * state.screenShake;
+        camera.position.y += (Math.random() - 0.5) * state.screenShake;
+      }
+      camera.lookAt(0, 0, -22);
+
+      setGestureBadge(badge.icon, badge.label, badge.color);
+
+      // 波次怪物生成（提高同場壓力）
+      const maxConcurrent = Math.min(8, 4 + Math.floor(state.wave * 0.35));
+      if (state.waveQueue.length > 0) {
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0 && (monsters.length + portals.length) < maxConcurrent) {
+          spawnPortalForType(state.waveQueue.shift());
+          state.spawnTimer = Math.max(0.6, 1.75 - state.wave * 0.055);
+        }
+      }
+
+      // 更新 3D 異次元裂縫傳送門並生成怪物
+      for (let i = portals.length - 1; i >= 0; i--) {
+        const pt = portals[i];
+        pt.life -= dt;
+        const progress = 1 - Math.max(0, pt.life / pt.maxLife);
+        const s = Math.sin(progress * Math.PI) * 1.15;
+        pt.mesh.scale.setScalar(Math.max(0.01, s));
+        pt.mesh.rotation.z += dt * 4.2;
+
+        if (!pt.spawned && pt.life <= pt.maxLife * 0.45) {
+          pt.spawned = true;
+          spawnMonster(pt.pos, pt.type);
+        }
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          portals.splice(i, 1);
+        }
+      }
+
+      // 更新 3D 狂風龍捲風（往前橫掃、捲飛怪物、撕碎敵彈）
+      for (let i = tornadoes.length - 1; i >= 0; i--) {
+        const tor = tornadoes[i];
+        tor.life -= dt;
+        tor.swayPhase += dt * 4.5;
+
+        // 龍捲風向前推進並帶左右蛇行橫掃
+        tor.mesh.position.addScaledVector(tor.vel, dt);
+        tor.mesh.position.x += Math.cos(tor.swayPhase) * 3.8 * dt;
+        tor.funnel.rotation.y += dt * 9.5;
+        tor.rings.forEach((r, idx) => {
+          r.rotation.z += dt * (7 + idx * 0.9);
+          r.position.x = Math.sin(tor.swayPhase + idx * 0.6) * 0.45;
+        });
+
+        if (Math.random() < 0.75) {
+          const pOff = new THREE.Vector3((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3);
+          spawnParticles3D(tor.mesh.position.clone().add(pOff), 0x6ee7b7, 1, 7);
+        }
+
+        for (const m of monsters) {
+          const dist = Math.hypot(m.mesh.position.x - tor.mesh.position.x, m.mesh.position.z - tor.mesh.position.z);
+          if (dist < tor.radius * 1.65) {
+            const pull = new THREE.Vector3(
+              tor.mesh.position.x - m.mesh.position.x,
+              (tor.mesh.position.y + 1.2) - m.mesh.position.y,
+              tor.mesh.position.z - m.mesh.position.z
+            ).normalize().multiplyScalar((m.isBoss ? 3.5 : 12.5) * dt);
+            m.mesh.position.add(pull);
+            // 捲入旋風時怪物自轉並擊退
+            if (!m.isBoss) m.mesh.rotation.y += dt * 11;
+            if (dist < tor.radius) {
+              m.hp -= stats.tornadoDamage * dt;
+              m.hitFlash = 0.06;
+              if (m.hp <= 0) damageMonster(m, 1, 0, '#34d399', 'wind');
+            }
+          }
+        }
+
+        for (let j = enemyOrbs.length - 1; j >= 0; j--) {
+          const orb = enemyOrbs[j];
+          if (!orb.reflected && orb.mesh.position.distanceTo(tor.mesh.position) < tor.radius * 1.1) {
+            spawnParticles3D(orb.mesh.position, 0x34d399, 8, 8);
+            scene.remove(orb.mesh);
+            enemyOrbs.splice(j, 1);
+          }
+        }
+
+        if (tor.life <= 0 || tor.mesh.position.z < -42) {
+          scene.remove(tor.mesh);
+          tornadoes.splice(i, 1);
+        }
+      }
+
+      // 更新 3D 邪惡魔物與多樣化攻擊模式
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        if (m.hp <= 0) { monsters.splice(i, 1); continue; }
+
+        m.hitFlash = Math.max(0, m.hitFlash - dt);
+        m.squash = Math.max(0, m.squash - dt * 2.5);
+        m.slowTimer = Math.max(0, m.slowTimer - dt);
+
+        // 受擊閃白與擠壓變形
+        const sq = 1 + m.squash * 0.4;
+        m.mesh.scale.set(sq, 1 / sq, sq);
+        if (m.parts.mainMat && m.parts.mainMat.emissive) {
+          if (m.freezeTimer > 0) {
+            m.parts.mainMat.emissive.setHex(0x38bdf8);
+            m.parts.mainMat.emissiveIntensity = 1.4;
+          } else if (m.dashWarnTimer > 0) {
+            m.parts.mainMat.emissive.setHex(0xff1e42);
+            m.parts.mainMat.emissiveIntensity = 1.8;
+          } else {
+            m.parts.mainMat.emissiveIntensity = m.hitFlash > 0 ? 1.8 : 0.45;
+          }
+        }
+
+        // 各邪惡組件自轉與揮舞動畫
+        if (m.parts.legGroup) m.parts.legGroup.rotation.z = Math.sin(time * 0.015 + m.bobOffset) * 0.22;
+        if (m.parts.ring1) m.parts.ring1.rotation.z += dt * 3.4;
+        if (m.parts.ring2) m.parts.ring2.rotation.y += dt * 2.8;
+        if (m.parts.scythe) m.parts.scythe.rotation.z -= dt * 7.5;
+        if (m.parts.core) m.parts.core.rotation.y += dt * 4.5;
+        if (m.parts.pL && m.parts.pR) {
+          m.parts.pL.position.y = -0.2 + Math.sin(time * 0.008) * 0.5;
+          m.parts.pR.position.y = -0.2 - Math.sin(time * 0.008) * 0.5;
+        }
+        if (m.parts.halo) m.parts.halo.rotation.z += dt * 1.6;
+        if (m.parts.satGroup) m.parts.satGroup.rotation.z -= dt * 2.1;
+        if (m.parts.wingL && m.parts.wingR) {
+          const flap = Math.sin(time * 0.009) * 0.28;
+          m.parts.wingL.rotation.z = flap;
+          m.parts.wingR.rotation.z = -flap;
+        }
+        if (m.parts.shieldMesh && m.parts.shieldMesh.visible) {
+          m.parts.shieldMesh.rotation.y += dt * 2.0;
+        }
+
+        // 冰凍凍結狀態
+        if (m.freezeTimer > 0) {
+          m.freezeTimer -= dt;
+          continue;
+        }
+
+        if (m.stunTimer > 0) {
+          m.stunTimer -= dt;
+          m.mesh.rotation.z = Math.sin(time * 0.03) * 0.25;
+          continue;
+        } else {
+          m.mesh.rotation.z = 0;
+        }
+
+        const speedMult = m.slowTimer > 0 ? stats.iceSlow : 1;
+
+        // 攻擊模式 A：煉獄惡魔／毒刺蛛魔「紅光蓄力高速突進」
+        if (m.type === 'skull' || m.type === 'slime') {
+          if (m.dashWarnTimer > 0) {
+            m.dashWarnTimer -= dt;
+            m.mesh.position.x += (Math.random() - 0.5) * 0.22;
+            if (m.dashWarnTimer <= 0) {
+              m.dashTimer = 0.65;
+            }
+            continue;
+          } else if (m.dashTimer > 0) {
+            m.dashTimer -= dt;
+            m.mesh.position.z += 22 * speedMult * dt;
+          } else {
+            m.dashCooldown -= dt * speedMult;
+            if (m.dashCooldown <= 0 && m.mesh.position.z > -24 && m.mesh.position.z < -10) {
+              m.dashWarnTimer = 0.85;
+              m.dashCooldown = 4.2;
+              addFloatingText3D(m.mesh.position, '⚠️ 暴走突進！', '#fb7185', 20);
+            }
+          }
+        }
+
+        // 攻擊模式 B：幽冥鐮刀死神「閃現紅線鐮刀斬」
+        if (m.type === 'wisp') {
+          if (m.blinkWarnTimer > 0) {
+            m.blinkWarnTimer -= dt;
+            if (!m.warnLine) {
+              const lGeo = new THREE.BufferGeometry().setFromPoints([m.mesh.position.clone(), new THREE.Vector3(0, -1, -1)]);
+              m.warnLine = new THREE.Line(lGeo, new THREE.LineBasicMaterial({ color: 0xf43f5e }));
+              scene.add(m.warnLine);
+            } else {
+              const posAttr = m.warnLine.geometry.attributes.position;
+              posAttr.setXYZ(0, m.mesh.position.x, m.mesh.position.y, m.mesh.position.z);
+              posAttr.needsUpdate = true;
+            }
+            if (m.blinkWarnTimer <= 0) {
+              if (m.warnLine) { scene.remove(m.warnLine); m.warnLine = null; }
+              spawnParticles3D(m.mesh.position, 0x34d399, 16, 12);
+              damagePlayer(m.dmg);
+              m.mesh.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.3) * 7, -23);
+              m.blinkCooldown = 3.0;
+            }
+            continue;
+          } else {
+            m.blinkCooldown -= dt * speedMult;
+            if (m.blinkCooldown <= 0 && m.mesh.position.z > -26) {
+              m.blinkWarnTimer = 1.45;
+              addFloatingText3D(m.mesh.position, '☠️ 死神鎖定！快打斷！', '#fb7185', 20);
+            }
+          }
+        }
+
+        // 攻擊模式 C：Boss 週期召喚援軍
+        if (m.isBoss) {
+          m.summonTimer -= dt;
+          if (m.summonTimer <= 0 && monsters.length < 6) {
+            m.summonTimer = 8.0;
+            const minionType = m.type === 'boss20' ? 'skull' : 'wisp';
+            spawnPortalForType(minionType);
+            addFloatingText3D(m.mesh.position, '🌀 魔王召喚魔軍！', '#f43f5e', 24);
+          }
+        }
+
+        m.mesh.position.z += m.speed * speedMult * dt;
+        m.mesh.position.x += m.vx * speedMult * dt;
+        m.mesh.position.y += m.vy * speedMult * dt + Math.sin(time * 0.004 + m.bobOffset) * 0.025;
+
+        const limX = m.isBoss ? 7.5 : 10.5;
+        const limY = m.isBoss ? 3.5 : 5.5;
+        if (m.mesh.position.x < -limX || m.mesh.position.x > limX) m.vx *= -1;
+        if (m.mesh.position.y < -limY + 1 || m.mesh.position.y > limY + 1) m.vy *= -1;
+        m.mesh.lookAt(camera.position);
+
+        // 攻擊模式 D：遠程扇形暗黑法球與金色彈反法球
+        if ((m.type === 'eye' || m.type === 'golem' || m.isBoss) && m.mesh.position.z > -32) {
+          m.shootTimer -= dt * speedMult;
+          if (m.shootTimer <= 0) {
+            const count = m.type === 'boss20' ? 5 : (m.type === 'boss10' ? 3 : (m.type === 'eye' && state.wave >= 6 ? 2 : 1));
+            m.shootTimer = m.isBoss ? (m.hp < m.maxHp * 0.5 ? 1.3 : 1.8) : 2.25;
+
+            for (let k = 0; k < count; k++) {
+              const offset = (k - (count - 1) / 2);
+              const isGold = count > 1 ? (k === Math.floor(count / 2)) : (Math.random() < 0.42);
+              const orbGroup = new THREE.Group();
+              const orbCore = new THREE.Mesh(
+                new THREE.SphereGeometry(isGold ? 0.72 : 0.52, 12, 12),
+                new THREE.MeshBasicMaterial({ color: isGold ? 0xfde047 : (m.type === 'boss20' ? 0xf97316 : 0xe11d48) })
+              );
+              const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: glowTexture, color: isGold ? 0xfde047 : 0xf43f5e, transparent: true, blending: THREE.AdditiveBlending
+              }));
+              orbGlow.scale.set(isGold ? 3.4 : 2.3, isGold ? 3.4 : 2.3, 1);
+              orbGroup.add(orbCore, orbGlow);
+              orbGroup.position.copy(m.mesh.position).add(new THREE.Vector3(offset * 2.4, 0, 1.5));
+              scene.add(orbGroup);
+
+              enemyOrbs.push({
+                mesh: orbGroup,
+                isParryOrb: isGold,
+                caster: m,
+                reflected: false,
+                speed: isGold ? 12.8 : 15.2,
+                dmg: isGold ? 20 : 14
+              });
+            }
+          }
+        }
+
+        // 撞擊玩家防線
+        if (m.mesh.position.z >= -4.2) {
+          damagePlayer(m.dmg);
+          m.mesh.position.z = m.isBoss ? -18 : -22;
+        }
+      }
+
+      // 更新 3D 敵方與彈反法球
+      for (let i = enemyOrbs.length - 1; i >= 0; i--) {
+        const orb = enemyOrbs[i];
+        if (orb.reflected) {
+          const target = (orb.caster && orb.caster.hp > 0) ? orb.caster : monsters[0];
+          if (target) {
+            const dir = target.mesh.position.clone().sub(orb.mesh.position).normalize();
+            orb.mesh.position.add(dir.multiplyScalar(48 * dt));
+            if (orb.mesh.position.distanceTo(target.mesh.position) < target.hitR + 1.2) {
+              target.stunTimer = 2.6;
+              spawnShockwave3D(target.mesh.position, 0xfde047, 8.5);
+              spawnParticles3D(target.mesh.position, 0xfde047, 26, 14);
+              addFloatingText3D(target.mesh.position, '💥 3D 彈反重創・暈眩！', '#fde047', 26);
+              damageMonster(target, target.isBoss ? 240 : 180, 4.5, '#fde047', 'lightning');
+              state.hitstop = 0.05;
+              state.screenShake = 0.6;
+              sfx.playExplosion(true);
+              haptic([45, 30, 90]);
+              scene.remove(orb.mesh);
+              enemyOrbs.splice(i, 1);
+              continue;
+            }
+          } else {
+            scene.remove(orb.mesh);
+            enemyOrbs.splice(i, 1);
+          }
+          continue;
+        }
+
+        const toPlayer = new THREE.Vector3(0, -0.5, -1).sub(orb.mesh.position).normalize();
+        orb.mesh.position.add(toPlayer.multiplyScalar(orb.speed * dt));
+
+        // 護盾自動彈反金色法球
+        if (orb.mesh.position.z >= -6.2 && state.shieldActive && orb.isParryOrb) {
+          orb.reflected = true;
+          state.hitstop = 0.05;
+          state.whiteFlash = 0.4;
+          sfx.playSlash(true);
+          haptic([35, 25, 70]);
+          spawnShockwave3D(orb.mesh.position, 0xfde047, 5.5);
+          addFloatingText3D(orb.mesh.position, '🛡️ 護盾完美彈反！', '#fde047', 26);
+          continue;
+        }
+
+        // 擊中玩家
+        if (orb.mesh.position.z >= -3.6) {
+          damagePlayer(orb.dmg);
+          spawnParticles3D(orb.mesh.position, 0xf43f5e, 14, 10);
+          scene.remove(orb.mesh);
+          enemyOrbs.splice(i, 1);
+        }
+      }
+
+      // 更新 3D 火球、過載流星爆與極寒冰槍
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.mesh.position.addScaledVector(p.vel, dt);
+        if (p.isIce) {
+          p.mesh.rotation.z += dt * 14;
+        } else {
+          p.mesh.rotation.x += dt * 8;
+          p.mesh.rotation.y += dt * 6;
+        }
+        p.life -= dt;
+
+        if (Math.random() < (p.isMega ? 0.85 : 0.45)) {
+          spawnParticles3D(p.mesh.position, p.isIce ? 0xbae6fd : (p.isMega ? 0xfde047 : 0xf97316), 1, 2.5);
+        }
+
+        let hit = false;
+        for (const m of monsters) {
+          if (p.mesh.position.distanceTo(m.mesh.position) < m.hitR + p.radius) {
+            if (p.isMega) {
+              state.hitstop = 0.05;
+              state.whiteFlash = 0.38;
+              state.screenShake = 0.72;
+              sfx.playExplosion(true);
+              haptic([55, 35, 100]);
+              spawnShockwave3D(p.mesh.position, 0xfb923c, p.blastRadius * 1.4);
+              spawnShockwave3D(p.mesh.position, 0xfde047, p.blastRadius);
+              spawnParticles3D(p.mesh.position, 0xf97316, 36, 16);
+              for (const other of monsters) {
+                if (p.mesh.position.distanceTo(other.mesh.position) <= p.blastRadius + other.hitR) {
+                  damageMonster(other, p.damage, 4.5, '#fde047', 'fire');
+                }
+              }
+            } else if (p.isIce) {
+              m.slowTimer = 2.4;
+              if (!m.isBoss && Math.random() < stats.iceFreezeChance) {
+                m.freezeTimer = 1.65;
+                addFloatingText3D(m.mesh.position, '❄️ 凍結！', '#bae6fd', 22);
+              }
+              sfx.playIceShatter();
+              spawnParticles3D(p.mesh.position, 0x7dd3fc, 12, 10);
+              damageMonster(m, p.damage, 1.5, '#38bdf8', 'ice');
+            } else {
+              damageMonster(m, p.damage, 2.2, '#fb923c', 'fire');
+            }
+            hit = true;
+            break;
+          }
+        }
+
+        if (hit || p.life <= 0) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // 更新 3D 飛翔新月劍氣
+      for (let i = slashes.length - 1; i >= 0; i--) {
+        const sl = slashes[i];
+        sl.mesh.position.addScaledVector(sl.vel, dt);
+        sl.life -= dt;
+        sl.mesh.scale.setScalar(1 + (1 - sl.life / sl.maxLife) * 0.9);
+        sl.mesh.material.opacity = Math.max(0, sl.life / sl.maxLife);
+
+        for (const m of monsters) {
+          if (!sl.hitSet.has(m) && sl.mesh.position.distanceTo(m.mesh.position) < m.hitR + 2.8) {
+            sl.hitSet.add(m);
+            damageMonster(m, stats.slashDamage, 3.2, '#fef08a', 'slash');
+          }
+        }
+        if (sl.life <= 0) {
+          scene.remove(sl.mesh);
+          slashes.splice(i, 1);
+        }
+      }
+
+      // 更新 3D 粒子、衝擊波、閃電
+      for (let i = particles3D.length - 1; i >= 0; i--) {
+        const pt = particles3D[i];
+        pt.mesh.position.addScaledVector(pt.vel, dt);
+        pt.life -= dt;
+        pt.mesh.material.opacity = Math.max(0, pt.life / pt.maxLife);
+        if (pt.life <= 0) { scene.remove(pt.mesh); particles3D.splice(i, 1); }
+      }
+      for (let i = shockwaves3D.length - 1; i >= 0; i--) {
+        const sw = shockwaves3D[i];
+        sw.life -= dt;
+        const p = 1 - sw.life / sw.maxLife;
+        sw.mesh.scale.setScalar(0.2 + p * sw.maxScale);
+        sw.mesh.material.opacity = Math.max(0, (1 - p) * 0.95);
+        if (sw.life <= 0) { scene.remove(sw.mesh); shockwaves3D.splice(i, 1); }
+      }
+      for (let i = lightnings3D.length - 1; i >= 0; i--) {
+        const l = lightnings3D[i];
+        l.life -= dt;
+        l.mesh.material.opacity = Math.max(0, l.life / l.maxLife);
+        if (l.life <= 0) { scene.remove(l.mesh); lightnings3D.splice(i, 1); }
+      }
+
+      // 更新 2D 浮動文字
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        floatingTexts[i].y -= 52 * dt;
+        floatingTexts[i].life -= dt;
+        if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      updateHUD();
+
+      if (state.waveQueue.length === 0 && portals.length === 0 && monsters.length === 0) {
+        if (state.wave >= MAX_WAVE) endGame(true);
+        else showUpgradeSelection();
+      }
+    }
+
+    function renderOverlay2D() {
+      octx.clearRect(0, 0, state.width, state.height);
+
+      // 繪製 3D 怪物頭頂清晰 2D 血條與護盾條
+      for (const m of monsters) {
+        if (m.isBoss || m.hp <= 0) continue;
+        const topPos = m.mesh.position.clone().add(new THREE.Vector3(0, m.hitR + 0.6, 0));
+        const scr = worldToScreen(topPos);
+        if (!scr.visible) continue;
+
+        const barW = Math.max(42, Math.min(92, 1100 / Math.max(8, -m.mesh.position.z)));
+        octx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        octx.fillRect(scr.x - barW / 2, scr.y, barW, 6);
+        octx.fillStyle = '#f43f5e';
+        octx.fillRect(scr.x - barW / 2, scr.y, barW * Math.max(0, m.hp / m.maxHp), 6);
+
+        if (m.maxShield > 0 && m.shield > 0) {
+          octx.fillStyle = '#38bdf8';
+          octx.fillRect(scr.x - barW / 2, scr.y - 6, barW * (m.shield / m.maxShield), 4);
+        }
+      }
+
+      // 浮動傷害數字與波次公告
+      octx.save();
+      octx.textAlign = 'center';
+      for (const ft of floatingTexts) {
+        octx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        octx.font = `900 ${ft.size}px "Noto Sans TC", sans-serif`;
+        octx.fillStyle = ft.color;
+        octx.shadowColor = 'rgba(0,0,0,0.92)';
+        octx.shadowBlur = 8;
+        octx.fillText(ft.text, ft.x, ft.y);
+      }
+      if (state.waveBannerTimer > 0) {
+        octx.globalAlpha = Math.min(1, state.waveBannerTimer);
+        octx.font = `900 ${Math.min(32, state.width * 0.058)}px "Noto Sans TC", sans-serif`;
+        octx.fillStyle = (state.wave === 10 || state.wave === 20) ? '#fda4af' : '#fde047';
+        octx.shadowColor = '#000';
+        octx.shadowBlur = 14;
+        octx.fillText(state.waveBannerText, state.width / 2, state.height * 0.24);
+      }
+      octx.restore();
+
+      // 邊緣光暈與全螢幕閃爆
+      if (state.damageFlash > 0) {
+        octx.fillStyle = `rgba(225, 29, 72, ${state.damageFlash * 0.48})`;
+        octx.fillRect(0, 0, state.width, state.height);
+      }
+      if (state.whiteFlash > 0) {
+        octx.fillStyle = `rgba(255, 255, 255, ${state.whiteFlash * 0.42})`;
+        octx.fillRect(0, 0, state.width, state.height);
+      }
+      if (state.ultFlash > 0) {
+        octx.fillStyle = `rgba(250, 204, 21, ${state.ultFlash * 0.35})`;
+        octx.fillRect(0, 0, state.width, state.height);
+      }
+    }
+
+    function animate(time) {
+      const dt = Math.min(0.05, (time - state.lastTime) / 1000 || 0.016);
+      state.lastTime = time;
+      update(dt, time);
+      renderer.render(scene, camera);
+      renderOverlay2D();
+      requestAnimationFrame(animate);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 14. 視窗縮放與按鈕事件綁定
+    // ---------------------------------------------------------------------------
+    function onResize() {
+      state.width = window.innerWidth;
+      state.height = window.innerHeight;
+      camera.aspect = state.width / state.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(state.width, state.height);
+      overlayCanvas.width = state.width;
+      overlayCanvas.height = state.height;
+    }
+    window.addEventListener('resize', onResize);
+    onResize();
+
+    const elemBtns = {
+      fire: document.getElementById('elemFire'),
+      ice: document.getElementById('elemIce'),
+      lightning: document.getElementById('elemLightning'),
+      wind: document.getElementById('elemWind')
+    };
+
+    function setActiveElement(el) {
+      state.activeElement = el;
+      Object.entries(elemBtns).forEach(([k, btn]) => btn.classList.toggle('active', k === el));
+      haptic(12);
+    }
+
+    Object.entries(elemBtns).forEach(([k, btn]) => {
+      btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); setActiveElement(k); });
+    });
+
+    const btnHoldShield = document.getElementById('btnHoldShield');
+    btnHoldShield.addEventListener('pointerdown', (e) => { e.stopPropagation(); uiHoldShield = true; haptic(15); });
+    btnHoldShield.addEventListener('pointerup', (e) => { e.stopPropagation(); uiHoldShield = false; });
+    btnHoldShield.addEventListener('pointerleave', () => { uiHoldShield = false; });
+    btnHoldShield.addEventListener('pointercancel', () => { uiHoldShield = false; });
+
+    btnCastUltEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); castUltimate(); });
+
+    const selectRearCamBtn = document.getElementById('selectRearCam');
+    const selectFrontCamBtn = document.getElementById('selectFrontCam');
+    function updateCamSelectUI() {
+      const isRear = state.facingMode === 'environment';
+      selectRearCamBtn.className = isRear
+        ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600/85 border border-purple-300 text-white cursor-pointer transition'
+        : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800/80 border border-slate-600 text-slate-300 cursor-pointer transition';
+      selectFrontCamBtn.className = !isRear
+        ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600/85 border border-purple-300 text-white cursor-pointer transition'
+        : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800/80 border border-slate-600 text-slate-300 cursor-pointer transition';
+    }
+
+    selectRearCamBtn.addEventListener('click', () => { state.facingMode = 'environment'; updateCamSelectUI(); });
+    selectFrontCamBtn.addEventListener('click', () => { state.facingMode = 'user'; updateCamSelectUI(); });
+
+    switchCamBtnEl.addEventListener('click', () => {
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      updateCamSelectUI();
+      initCameraAndHands(true);
+    });
+
+    vibeBtnEl.addEventListener('click', () => {
+      hapticsEnabled = !hapticsEnabled;
+      vibeBtnEl.textContent = hapticsEnabled ? '📳' : '📴';
+      if (hapticsEnabled) haptic(25);
+    });
+
+    muteBtnEl.addEventListener('click', () => {
+      muteBtnEl.textContent = sfx.toggleMute() ? '🔇' : '🔊';
+    });
+
+    document.getElementById('startArBtn').addEventListener('click', () => { sfx.init(); initCameraAndHands(false); });
+    document.getElementById('startFallbackBtn').addEventListener('click', () => startGame('fallback'));
+    document.getElementById('restartBtn').addEventListener('click', () => startGame(state.mode));
+    document.getElementById('backToMenuBtn').addEventListener('click', () => {
+      gameOverScreenEl.classList.add('hidden');
+      startScreenEl.classList.remove('hidden');
+    });
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      state.running = false;
+      playerCircleGroup.visible = false;
+      shieldGroup.visible = false;
+      hudEl.classList.add('hidden');
+      bottomDeckEl.classList.add('hidden');
+      upgradeScreenEl.classList.add('hidden');
+      startScreenEl.classList.remove('hidden');
+    });
+
+    // 3D 容器觸控與滑鼠事件（支援點按施法 + 快速滑動劈出 3D 劍氣彈反）
+    threeContainer.addEventListener('contextmenu', (e) => e.preventDefault());
+    threeContainer.addEventListener('pointerdown', (e) => {
+      pointer.x = pointer.lastX = e.clientX;
+      pointer.y = pointer.lastY = e.clientY;
+      pointer.down = true;
+    });
+    threeContainer.addEventListener('pointermove', (e) => {
+      const nx = e.clientX, ny = e.clientY;
+      if (pointer.down && state.running && !state.pausedForUpgrade) {
+        if (Math.hypot(nx - pointer.lastX, ny - pointer.lastY) > 58) {
+          castArcaneSlash(pointer.lastX, pointer.lastY, nx, ny);
+          pointer.lastX = nx; pointer.lastY = ny;
+        }
+      } else {
+        pointer.lastX = nx; pointer.lastY = ny;
+      }
+      pointer.x = nx; pointer.y = ny;
+    });
+    window.addEventListener('pointerup', () => { pointer.down = false; });
+
+    window.addEventListener('keydown', (e) => {
+      if (!state.running || state.pausedForUpgrade) return;
+      if (e.code === 'Space') { e.preventDefault(); keys.space = true; }
+      else if (e.key === '1') setActiveElement('fire');
+      else if (e.key === '2') setActiveElement('ice');
+      else if (e.key === '3') setActiveElement('lightning');
+      else if (e.key === '4') setActiveElement('wind');
+      else if (e.key === 'e' || e.key === 'E') castUltimate();
+    });
+    window.addEventListener('keyup', (e) => { if (e.code === 'Space') keys.space = false; });
+
+    // 確保視窗載入完成後啟動 3D 動畫迴圈
+    window.onload = function () {
+      state.lastTime = performance.now();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
