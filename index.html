@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>奧術覺醒 2.0：WebAR 魔法戰</title>
+  <title>奧術覺醒 3.0：WebAR 體感魔法戰</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -30,7 +30,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #050510;
+      background-color: #04040d;
       font-family: 'Noto Sans TC', sans-serif;
       color: #f8fafc;
     }
@@ -53,58 +53,67 @@
       display: none;
     }
 
-    /* 玻璃擬態與魔法光暈 */
+    /* 玻璃擬態面板 */
     .arcane-panel {
       background: rgba(10, 12, 28, 0.78);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(168, 85, 247, 0.38);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(139, 92, 246, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 0 22px rgba(139, 92, 246, 0.14);
     }
 
     .btn-magic {
       background: linear-gradient(135deg, #7c3aed 0%, #db2777 50%, #f59e0b 100%);
       background-size: 200% 200%;
       animation: gradientShift 3.5s ease infinite;
-      box-shadow: 0 0 24px rgba(219, 39, 119, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
-    }
-
-    .btn-magic:hover {
-      transform: translateY(-2px) scale(1.02);
-      box-shadow: 0 0 34px rgba(245, 158, 11, 0.8);
+      box-shadow: 0 0 24px rgba(219, 39, 119, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
     }
 
     .btn-magic:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
 
     .btn-secondary {
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.42);
       transition: all 0.15s ease;
     }
 
-    .btn-secondary:hover {
-      background: rgba(51, 65, 85, 0.95);
-      border-color: rgba(56, 189, 248, 0.8);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    .btn-secondary:active {
+      transform: scale(0.95);
+    }
+
+    /* 底部元素切換按鈕 */
+    .elem-btn {
+      position: relative;
+      transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .elem-btn.active {
+      transform: translateY(-4px) scale(1.06);
+      border-color: #fde047;
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.65), inset 0 0 12px rgba(255, 255, 255, 0.25);
+    }
+
+    .elem-btn:active {
+      transform: scale(0.93);
     }
 
     .upgrade-card {
-      background: linear-gradient(160deg, rgba(24, 24, 52, 0.92), rgba(12, 14, 30, 0.96));
-      border: 1px solid rgba(168, 85, 247, 0.45);
-      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      background: linear-gradient(160deg, rgba(24, 24, 54, 0.94), rgba(10, 12, 28, 0.98));
+      border: 1px solid rgba(168, 85, 247, 0.48);
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .upgrade-card:hover {
-      transform: translateY(-5px) scale(1.02);
+      transform: translateY(-4px) scale(1.02);
       border-color: #facc15;
-      box-shadow: 0 0 28px rgba(250, 204, 21, 0.4);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.45);
     }
 
     .upgrade-card:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
 
     @keyframes gradientShift {
@@ -115,11 +124,11 @@
 
     @keyframes pulseGlow {
       0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
-      50% { box-shadow: 0 0 30px rgba(250, 204, 21, 1); }
+      50% { box-shadow: 0 0 32px rgba(250, 204, 21, 1); }
     }
 
     .ult-ready {
-      animation: pulseGlow 1.1s infinite;
+      animation: pulseGlow 1s infinite;
     }
 
     .spinner {
@@ -128,7 +137,7 @@
       border: 4px solid rgba(168, 85, 247, 0.2);
       border-top-color: #f59e0b;
       border-radius: 50%;
-      animation: spin 0.85s linear infinite;
+      animation: spin 0.8s linear infinite;
     }
 
     @keyframes spin {
@@ -137,16 +146,16 @@
   </style>
 </head>
 <body>
-  <!-- 隱藏的相機串流元素 -->
+  <!-- 隱藏的相機串流 -->
   <video id="cameraVideo" playsinline autoplay muted></video>
 
-  <!-- 全螢幕主遊戲畫布 -->
+  <!-- 全螢幕主畫布 -->
   <canvas id="gameCanvas"></canvas>
 
   <!-- 頂部 HUD -->
   <div id="hud" class="hidden fixed inset-x-0 top-0 z-20 p-2.5 sm:p-4 pointer-events-none flex flex-col gap-2">
     <div class="flex items-start justify-between gap-2 w-full">
-      <!-- 左上：生命、奧術能量、蓄力條 -->
+      <!-- 左上：生命、奧術能量、蓄力槽 -->
       <div class="arcane-panel rounded-2xl p-2.5 sm:p-3 w-44 sm:w-64 pointer-events-auto">
         <!-- HP -->
         <div class="flex justify-between items-center text-[11px] sm:text-xs font-bold mb-1">
@@ -154,68 +163,67 @@
           <span id="hpText" class="text-rose-100">100 / 100</span>
         </div>
         <div class="w-full h-2 sm:h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-rose-500/35 mb-1.5">
-          <div id="hpBar" class="h-full bg-gradient-to-r from-rose-600 to-pink-400 transition-all duration-200" style="width: 100%"></div>
+          <div id="hpBar" class="h-full bg-gradient-to-r from-rose-600 to-pink-400 transition-all duration-150" style="width: 100%"></div>
         </div>
 
         <!-- Mana / Ult -->
         <div class="flex justify-between items-center text-[11px] sm:text-xs font-bold mb-1">
-          <span class="text-amber-300">⚡ 奧術能量</span>
+          <span class="text-amber-300">⚡ 星辰能量</span>
           <span id="manaText" class="text-amber-100">50%</span>
         </div>
         <div id="manaContainer" class="w-full h-2 sm:h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-amber-400/35 mb-1.5">
           <div id="manaBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-amber-400 transition-all duration-150" style="width: 50%"></div>
         </div>
 
-        <!-- Charge Bar (蓄力槽) -->
+        <!-- Charge Bar -->
         <div class="flex justify-between items-center text-[10px] sm:text-[11px] font-bold mb-0.5">
-          <span class="text-orange-300">🔥 蓄力流星</span>
+          <span class="text-orange-300">🔥 過載蓄力</span>
           <span id="chargeText" class="text-orange-200">0%</span>
         </div>
         <div class="w-full h-1.5 bg-slate-900/90 rounded-full overflow-hidden border border-orange-500/30">
           <div id="chargeBar" class="h-full bg-gradient-to-r from-orange-500 via-yellow-400 to-white transition-all duration-75" style="width: 0%"></div>
         </div>
-
-        <button id="hudUltBtn" class="hidden mt-2 w-full py-1 rounded-xl bg-gradient-to-r from-amber-500 to-fuchsia-600 text-white text-[11px] font-black cursor-pointer ult-ready">
-          ✨ 雙手張開 / 點此放【星辰隕落】
-        </button>
       </div>
 
-      <!-- 中上：波次與剩餘魔物 -->
+      <!-- 中上：波次、分數、連擊/剩餘 -->
       <div class="arcane-panel rounded-2xl px-3.5 py-2 text-center pointer-events-auto">
         <div class="text-[10px] sm:text-xs text-purple-300 tracking-widest font-bold">
           WAVE <span id="waveText" class="text-white text-sm sm:text-base font-black">1</span> / 20
         </div>
-        <div class="text-base sm:text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-100 leading-tight" id="scoreText">0</div>
+        <div id="scoreText" class="text-base sm:text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-100 leading-tight">0</div>
         <div class="text-[10px] sm:text-[11px] text-cyan-300 font-medium mt-0.5">
           剩餘魔物：<span id="remainText" class="font-bold text-white">5</span>
         </div>
       </div>
 
-      <!-- 右上：目前手勢與快捷控制 -->
+      <!-- 右上：手勢狀態與功能鍵 -->
       <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
         <div class="arcane-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-2">
           <span id="gestureIcon" class="text-lg sm:text-xl">✨</span>
           <div class="text-right">
-            <div class="text-[9px] sm:text-[10px] text-slate-400 leading-none">偵測法術</div>
+            <div class="text-[9px] sm:text-[10px] text-slate-400 leading-none">體感狀態</div>
             <div id="gestureLabel" class="text-[11px] sm:text-xs font-bold text-cyan-300">待機中</div>
           </div>
         </div>
         <div class="flex items-center gap-1">
-          <button id="switchCamBtn" class="hidden arcane-panel rounded-xl px-2 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-slate-800/80 transition cursor-pointer" title="切換前/後鏡頭">
+          <button id="switchCamBtn" class="hidden arcane-panel rounded-xl px-2 py-1.5 text-[11px] font-bold text-amber-200 cursor-pointer" title="切換前/後鏡頭">
             🔄 後鏡
           </button>
-          <button id="muteBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-xs hover:bg-slate-800/80 transition cursor-pointer" title="切換音效">
+          <button id="vibeBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-xs cursor-pointer" title="切換震動回饋">
+            📳
+          </button>
+          <button id="muteBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-xs cursor-pointer" title="切換音效">
             🔊
           </button>
-          <button id="menuBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-[11px] font-bold text-purple-200 hover:bg-slate-800/80 transition cursor-pointer">
+          <button id="menuBtn" class="arcane-panel rounded-xl px-2 py-1.5 text-[11px] font-bold text-purple-200 cursor-pointer">
             選單
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Boss 專屬血條 (Wave 10 / 20 顯示) -->
-    <div id="bossHud" class="hidden mx-auto w-full max-w-lg arcane-panel rounded-2xl px-4 py-2 border-rose-500/60">
+    <!-- Boss 專屬血條 -->
+    <div id="bossHud" class="hidden mx-auto w-full max-w-lg arcane-panel rounded-2xl px-4 py-2 border-rose-500/65">
       <div class="flex justify-between items-center text-xs sm:text-sm font-black mb-1">
         <span id="bossNameText" class="text-rose-300 tracking-wide">👁️ 虛空萬眼支配者</span>
         <span id="bossHpText" class="text-amber-200">100%</span>
@@ -226,69 +234,82 @@
     </div>
   </div>
 
-  <!-- 免鏡頭測試模式底部快捷列 -->
-  <div id="fallbackControls" class="hidden fixed inset-x-0 bottom-2.5 z-20 px-2 flex justify-center pointer-events-none">
-    <div class="arcane-panel rounded-2xl p-1.5 flex flex-wrap justify-center items-center gap-1.5 pointer-events-auto max-w-full">
-      <button id="btnModeFire" class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-orange-600/85 border border-orange-400 text-white cursor-pointer">
-        🔥 火球(1)
+  <!-- 底部混合操控列（AR 模式與免鏡頭模式皆顯示！左手拇指輕鬆切換元素＋右側一鍵護盾/大招） -->
+  <div id="bottomDeck" class="hidden fixed inset-x-0 bottom-3 z-20 px-3 flex items-end justify-between gap-2 pointer-events-none">
+    <!-- 左下：四大元素快速切換 -->
+    <div class="arcane-panel rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto">
+      <button id="elemFire" class="elem-btn active w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-orange-600/90 to-red-700/90 border-2 border-orange-300/60 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">🔥</span>
+        <span class="text-[10px] font-black text-orange-100 mt-0.5">烈焰</span>
       </button>
-      <button id="btnModeBeam" class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800/80 border border-cyan-500/40 text-cyan-200 cursor-pointer">
-        ❄️ 冰線(2)
+      <button id="elemIce" class="elem-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-cyan-700/80 to-blue-900/80 border-2 border-cyan-400/40 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">❄️</span>
+        <span class="text-[10px] font-black text-cyan-100 mt-0.5">極寒</span>
       </button>
-      <button id="btnModeLightning" class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800/80 border border-indigo-400/40 text-indigo-200 cursor-pointer">
-        ⚡ 連鎖雷(3)
+      <button id="elemLightning" class="elem-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-indigo-700/80 to-violet-900/80 border-2 border-indigo-400/40 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">⚡</span>
+        <span class="text-[10px] font-black text-indigo-100 mt-0.5">破盾雷</span>
       </button>
-      <button id="btnModeBlackhole" class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800/80 border border-fuchsia-400/40 text-fuchsia-200 cursor-pointer">
-        🌌 黑洞(4)
+      <button id="elemBlackhole" class="elem-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-fuchsia-800/80 to-purple-950/90 border-2 border-fuchsia-400/40 flex flex-col items-center justify-center cursor-pointer">
+        <span class="text-lg sm:text-xl leading-none">🌌</span>
+        <span class="text-[10px] font-black text-fuchsia-100 mt-0.5">黑洞</span>
       </button>
-      <button id="btnModeShield" class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800/80 border border-amber-400/40 text-amber-200 cursor-pointer">
-        ✊ 護盾蓄力(空白)
+    </div>
+
+    <!-- 右下：按住蓄力護盾 + 星辰大招 -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btnHoldShield" class="arcane-panel w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-amber-400/60 bg-slate-900/85 flex flex-col items-center justify-center cursor-pointer active:scale-95 transition">
+        <span class="text-xl sm:text-2xl leading-none">🛡️</span>
+        <span class="text-[10px] font-black text-amber-200 mt-0.5">盾/蓄力</span>
       </button>
-      <button id="btnModeUlt" class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-purple-900/60 border border-purple-400/40 text-purple-200 opacity-50 cursor-pointer">
-        🌠 星辰大招(E)
+      <button id="btnCastUlt" class="arcane-panel w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-purple-400/50 bg-gradient-to-br from-amber-500/80 to-fuchsia-700/80 opacity-45 flex flex-col items-center justify-center cursor-pointer active:scale-95 transition">
+        <span class="text-xl sm:text-2xl leading-none">🌠</span>
+        <span class="text-[10px] font-black text-white mt-0.5">大招</span>
       </button>
     </div>
   </div>
 
   <!-- 開始畫面 Overlay -->
-  <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/88 backdrop-blur-md overflow-y-auto">
+  <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
     <div class="arcane-panel rounded-3xl max-w-3xl w-full p-5 sm:p-7 text-center my-auto">
-      <div class="inline-block px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 text-[11px] font-bold tracking-widest mb-2">
-        WEBAR 2.0 • 20 WAVES • 雙大 BOSS • 蓄力魔法
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold tracking-widest mb-2">
+        WEBAR 3.0 重製版 • 混合操控 • 震動回饋 • 彈反破盾
       </div>
       <h1 class="font-fantasy text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 mb-1.5">
-        奧術覺醒 2.0：手勢魔法戰
+        奧術覺醒 3.0：體感魔法戰
       </h1>
       <p class="text-slate-300 text-xs sm:text-sm mb-4">
-        開啟後鏡頭將現實化為異次元戰場！伸出手施展六大奧術、握拳蓄力轟出熾焰流星，征服 20 關魔潮！
+        左手點擊切換四大元素，右手伸入後鏡頭只需做 3 個超穩動作——並用<strong class="text-yellow-300">揮手彈反</strong>把魔王法球砸回去！
       </p>
 
-      <!-- 六大手勢說明卡 -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 mb-5 text-left">
-        <div class="bg-slate-900/80 border border-orange-500/35 rounded-2xl p-2.5">
-          <div class="flex items-center gap-1.5 font-bold text-orange-300 text-xs sm:text-sm"><span>🖐️</span> 張開手掌</div>
-          <div class="text-[11px] text-slate-400 mt-1 leading-snug">連發<strong class="text-orange-200">烈焰火球</strong>；蓄力後張開可釋放<strong class="text-yellow-300">熾焰流星爆</strong>！</div>
+      <!-- 三大核心體感動作 + 見招拆招提示 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4 text-left">
+        <div class="bg-slate-900/85 border border-orange-500/40 rounded-2xl p-3">
+          <div class="flex items-center gap-1.5 font-black text-orange-300 text-sm"><span>🖐️</span> 張開手掌（施法）</div>
+          <div class="text-xs text-slate-300 mt-1 leading-relaxed">
+            展開<strong class="text-orange-200">巨型透視魔法陣</strong>施放所選元素！蓄力滿 55% 後張掌直接轟出<strong class="text-yellow-300">過載流星爆</strong>！
+          </div>
         </div>
-        <div class="bg-slate-900/80 border border-cyan-500/35 rounded-2xl p-2.5">
-          <div class="flex items-center gap-1.5 font-bold text-cyan-300 text-xs sm:text-sm"><span>☝️</span> 比出食指</div>
-          <div class="text-[11px] text-slate-400 mt-1 leading-snug">雙層核心<strong class="text-cyan-200">極寒冰霜射線</strong>，貫穿持續傷害並深度緩速</div>
+        <div class="bg-slate-900/85 border border-amber-400/40 rounded-2xl p-3">
+          <div class="flex items-center gap-1.5 font-black text-amber-300 text-sm"><span>✊</span> 緊握拳頭（護盾蓄力）</div>
+          <div class="text-xs text-slate-300 mt-1 leading-relaxed">
+            舉起<strong class="text-cyan-200">聖光護盾</strong>格擋傷害、快速回魔並為<strong class="text-orange-300">過載蓄力槽</strong>充能（也可按住右下護盾鍵）。
+          </div>
         </div>
-        <div class="bg-slate-900/80 border border-indigo-400/35 rounded-2xl p-2.5">
-          <div class="flex items-center gap-1.5 font-bold text-indigo-300 text-xs sm:text-sm"><span>✌️</span> 比出剪刀手</div>
-          <div class="text-[11px] text-slate-400 mt-1 leading-snug">召喚<strong class="text-indigo-200">連鎖天雷術</strong>，高壓電弧自動在多隻怪物間彈跳</div>
+        <div class="bg-slate-900/85 border border-yellow-300/50 rounded-2xl p-3">
+          <div class="flex items-center gap-1.5 font-black text-yellow-300 text-sm"><span>👋</span> 快速揮手（斬擊彈反）</div>
+          <div class="text-xs text-slate-300 mt-1 leading-relaxed">
+            快速揮掌（或在螢幕滑動）劈出<strong class="text-yellow-200">奧術劍氣</strong>！可將<strong class="text-amber-300">金色彈反法球</strong>直接反彈砸暈怪物！
+          </div>
         </div>
-        <div class="bg-slate-900/80 border border-fuchsia-400/35 rounded-2xl p-2.5">
-          <div class="flex items-center gap-1.5 font-bold text-fuchsia-300 text-xs sm:text-sm"><span>🤘</span> 搖滾手勢</div>
-          <div class="text-[11px] text-slate-400 mt-1 leading-snug">展開<strong class="text-fuchsia-200">星界重力黑洞</strong>，牽引怪物與彈幕並持續撕裂</div>
-        </div>
-        <div class="bg-slate-900/80 border border-amber-400/35 rounded-2xl p-2.5">
-          <div class="flex items-center gap-1.5 font-bold text-amber-300 text-xs sm:text-sm"><span>✊</span> 緊握拳頭</div>
-          <div class="text-[11px] text-slate-400 mt-1 leading-snug">展開<strong class="text-amber-200">聖光護盾</strong>格擋、回魔，並快速<strong class="text-orange-300">蓄力充能</strong></div>
-        </div>
-        <div class="bg-slate-900/80 border border-purple-400/35 rounded-2xl p-2.5">
-          <div class="flex items-center gap-1.5 font-bold text-purple-300 text-xs sm:text-sm"><span>🙌</span> 雙手張開</div>
-          <div class="text-[11px] text-slate-400 mt-1 leading-snug">能量 100% 時召喚<strong class="text-purple-200">審判星辰隕落</strong>，毀滅全場魔物</div>
-        </div>
+      </div>
+
+      <!-- 怪物機制小抄 -->
+      <div class="bg-slate-900/70 border border-purple-500/30 rounded-2xl px-3.5 py-2.5 mb-4 text-[11px] sm:text-xs text-slate-300 flex flex-wrap justify-center gap-x-4 gap-y-1">
+        <span>🛡️ <strong class="text-indigo-300">護盾魔像</strong>：用⚡破盾雷 3 倍擊碎</span>
+        <span>👾 <strong class="text-purple-300">分裂史萊姆</strong>：擊破會分裂小怪</span>
+        <span>⚡ <strong class="text-emerald-300">閃現刺客</strong>：紅線預警時擊中可打斷</span>
+        <span>⚔️ <strong class="text-yellow-300">金色法球</strong>：揮手 / 舉盾可彈反</span>
       </div>
 
       <!-- 鏡頭選擇 -->
@@ -310,36 +331,33 @@
           <span>✨</span> 開啟 AR 鏡頭開始施法
         </button>
         <button id="startFallbackBtn" class="btn-secondary w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-slate-200 text-sm sm:text-base cursor-pointer flex items-center justify-center gap-2">
-          <span>🖱️</span> 免鏡頭測試模式
+          <span>👆</span> 免鏡頭觸控模式
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Wave 結束：三選一能力升級 Overlay -->
-  <div id="upgradeScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/82 backdrop-blur-md overflow-y-auto">
-    <div class="arcane-panel rounded-3xl max-w-3xl w-full p-5 sm:p-7 text-center my-auto border-amber-400/50">
+  <!-- Wave 結束：三選一能力覺醒 Overlay -->
+  <div id="upgradeScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+    <div class="arcane-panel rounded-3xl max-w-3xl w-full p-5 sm:p-7 text-center my-auto border-amber-400/55">
       <div class="text-xs font-bold tracking-widest text-amber-300 uppercase mb-1">WAVE <span id="clearedWaveNum">1</span> CLEARED</div>
       <h2 class="font-fantasy text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-fuchsia-300 mb-1">
         奧術秘典：選擇一項能力覺醒
       </h2>
       <p id="nextWaveHint" class="text-slate-300 text-xs sm:text-sm mb-5">下一波將更加兇險，強化你的魔法陣！</p>
-
-      <div id="upgradeCardsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-        <!-- 由 JS 動態生成 3 張升級卡 -->
-      </div>
+      <div id="upgradeCardsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left"></div>
     </div>
   </div>
 
   <!-- 載入中 Overlay -->
-  <div id="loadingOverlay" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md">
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center bg-slate-950/92 backdrop-blur-md">
     <div class="spinner mb-4"></div>
-    <div id="loadingText" class="text-purple-200 font-bold text-base sm:text-lg">正在喚醒奧術法陣與後鏡頭...</div>
+    <div id="loadingText" class="text-purple-200 font-bold text-base sm:text-lg">正在喚醒巨型奧術法陣與後鏡頭...</div>
     <div class="text-slate-400 text-xs mt-1">初次載入手勢模型約需 2~5 秒</div>
   </div>
 
   <!-- 遊戲結束 / 20 關通關 Overlay -->
-  <div id="gameOverScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/88 backdrop-blur-md">
+  <div id="gameOverScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
     <div class="arcane-panel rounded-3xl max-w-md w-full p-6 sm:p-8 text-center">
       <div id="endEmoji" class="text-5xl mb-2">💀</div>
       <h2 id="endTitle" class="font-fantasy text-3xl font-black text-rose-400 mb-1">防線失守</h2>
@@ -374,29 +392,80 @@
   <script>
     /**
      * ============================================================================
-     * 奧術覺醒 2.0：WebAR 魔法戰
-     * - 預設後鏡頭 (environment) + 支援切換前鏡頭 (user)
-     * - 6 大手勢魔法 + 握拳蓄力熾焰流星爆
-     * - 20 波次關卡 + 每波結束三選一能力覺醒
-     * - 5 種精緻怪物 + Wave 10 / Wave 20 雙大 Boss 戰
+     * 奧術覺醒 3.0：WebAR 體感魔法戰
+     * - 混合操控：左手切元素 + 右手超穩 3 動作（張掌施法 / 握拳舉盾蓄力 / 揮手斬擊彈反）
+     * - 巨型 3D 透視魔法陣 + 手機震動回饋 (Haptics) + 命中頓幀 (Hitstop)
+     * - 見招拆招怪物：彈反金色法球、護盾魔像、分裂史萊姆、紅線閃現刺客、雙大 Boss
+     * - 多層次程序化立體音效引擎 (Sub-bass + Filtered Noise + Delay Space + Compressor)
      * ============================================================================
      */
 
     // ---------------------------------------------------------------------------
-    // 1. Web Audio API 音效合成器
+    // 1. 手機震動回饋引擎 (Haptic Feedback)
     // ---------------------------------------------------------------------------
-    class SoundFX {
+    let hapticsEnabled = true;
+    function haptic(pattern) {
+      if (!hapticsEnabled) return;
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern);
+        }
+      } catch (e) {
+        // 忽略不支援震動的瀏覽器
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 2. 多層次立體程序化音效引擎 (Layered Web Audio FX)
+    // ---------------------------------------------------------------------------
+    class CinematicAudio {
       constructor() {
         this.ctx = null;
+        this.master = null;
+        this.delayNode = null;
+        this.noiseBuffer = null;
         this.muted = false;
-        this.beamOsc = null;
-        this.beamGain = null;
+        this.beamNodes = null;
       }
 
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          // 動態壓縮器防止爆音並增加厚重感
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-14, this.ctx.currentTime);
+          comp.ratio.setValueAtTime(6, this.ctx.currentTime);
+          comp.connect(this.ctx.destination);
+
+          this.master = this.ctx.createGain();
+          this.master.gain.setValueAtTime(0.85, this.ctx.currentTime);
+          this.master.connect(comp);
+
+          // 簡易空間殘響 (Stereo-like Feedback Delay)
+          this.delayNode = this.ctx.createDelay();
+          this.delayNode.delayTime.setValueAtTime(0.11, this.ctx.currentTime);
+          const delayFeedback = this.ctx.createGain();
+          delayFeedback.gain.setValueAtTime(0.26, this.ctx.currentTime);
+          const delayFilter = this.ctx.createBiquadFilter();
+          delayFilter.type = 'lowpass';
+          delayFilter.frequency.setValueAtTime(2200, this.ctx.currentTime);
+          const wetGain = this.ctx.createGain();
+          wetGain.gain.setValueAtTime(0.24, this.ctx.currentTime);
+
+          this.delayNode.connect(delayFilter);
+          delayFilter.connect(delayFeedback);
+          delayFeedback.connect(this.delayNode);
+          delayFilter.connect(wetGain);
+          wetGain.connect(this.master);
+
+          // 預先生成 2 秒白噪音緩衝區
+          const len = this.ctx.sampleRate * 2;
+          this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
@@ -409,80 +478,234 @@
         return this.muted;
       }
 
+      // 輔助：連接到乾聲＋殘響
+      connectOut(node, wet = true) {
+        node.connect(this.master);
+        if (wet && this.delayNode) node.connect(this.delayNode);
+      }
+
+      // 🔥 火焰轟鳴 + 低頻脈衝
       playFireball(isMega = false) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(isMega ? 240 : 380, now);
-        osc.frequency.exponentialRampToValueAtTime(isMega ? 38 : 85, now + (isMega ? 0.5 : 0.22));
-        gain.gain.setValueAtTime(isMega ? 0.24 : 0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + (isMega ? 0.52 : 0.23));
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + (isMega ? 0.55 : 0.24));
+        const dur = isMega ? 0.72 : 0.28;
+
+        // 1. 低頻重擊 (Sub-bass thump)
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(isMega ? 120 : 160, now);
+        sub.frequency.exponentialRampToValueAtTime(isMega ? 32 : 52, now + dur);
+        subGain.gain.setValueAtTime(isMega ? 0.55 : 0.28, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        sub.connect(subGain);
+        this.connectOut(subGain, false);
+        sub.start(now);
+        sub.stop(now + dur + 0.02);
+
+        // 2. 濾波火焰噪音 (Whoosh)
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(1.4, now);
+        filter.frequency.setValueAtTime(isMega ? 900 : 1400, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + dur);
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(isMega ? 0.45 : 0.22, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter);
+        filter.connect(nGain);
+        this.connectOut(nGain, true);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
       }
 
+      // 💥 爆炸衝擊音
+      playExplosion(big = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = big ? 0.85 : 0.35;
+
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = 'triangle';
+        sub.frequency.setValueAtTime(big ? 95 : 130, now);
+        sub.frequency.exponentialRampToValueAtTime(24, now + dur);
+        subGain.gain.setValueAtTime(big ? 0.65 : 0.32, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        sub.connect(subGain);
+        this.connectOut(subGain, false);
+        sub.start(now);
+        sub.stop(now + dur + 0.02);
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(big ? 1200 : 800, now);
+        lpf.frequency.exponentialRampToValueAtTime(90, now + dur);
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(big ? 0.5 : 0.25, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(lpf);
+        lpf.connect(nGain);
+        this.connectOut(nGain, true);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
+      }
+
+      // ⚡ 高壓電弧裂響
       playLightning() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
+
+        // 劈裂高頻噪音
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const hpf = this.ctx.createBiquadFilter();
+        hpf.type = 'highpass';
+        hpf.frequency.setValueAtTime(1800, now);
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.32, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        noise.connect(hpf);
+        hpf.connect(nGain);
+        this.connectOut(nGain, true);
+        noise.start(now);
+        noise.stop(now + 0.24);
+
+        // 雷鳴低頻滾動
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(920, now);
-        osc.frequency.exponentialRampToValueAtTime(180, now + 0.16);
-        gain.gain.setValueAtTime(0.11, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        const oGain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.34);
+        oGain.gain.setValueAtTime(0.24, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(oGain);
+        this.connectOut(oGain, true);
         osc.start(now);
-        osc.stop(now + 0.19);
+        osc.stop(now + 0.38);
       }
 
+      // ⚔️ 奧術斬擊 / 完美彈反 (金屬共振叮響 + 重擊)
+      playSlash(isParry = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // 劍氣破空聲
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bpf = this.ctx.createBiquadFilter();
+        bpf.type = 'bandpass';
+        bpf.frequency.setValueAtTime(2600, now);
+        bpf.frequency.exponentialRampToValueAtTime(420, now + 0.18);
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.28, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        noise.connect(bpf);
+        bpf.connect(nGain);
+        this.connectOut(nGain, true);
+        noise.start(now);
+        noise.stop(now + 0.22);
+
+        if (isParry) {
+          // 完美彈反：雙頻金屬聖鐘共鳴！
+          [880, 1318.5, 1760].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = i === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.24 / (i + 1), now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.connect(g);
+            this.connectOut(g, true);
+            osc.start(now);
+            osc.stop(now + 0.58);
+          });
+        }
+      }
+
+      // 🛡️ 破盾碎裂聲
+      playShieldBreak() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [1480, 1980, 2640].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.025);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.5, now + 0.35);
+          g.gain.setValueAtTime(0.18, now + idx * 0.025);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now + idx * 0.025);
+          osc.stop(now + 0.4);
+        });
+        this.playExplosion(false);
+      }
+
+      // 🌌 重力黑洞低沉嗡鳴
       playBlackhole() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const g = this.ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(110, now);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.45);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.65);
+        g.gain.setValueAtTime(0.38, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+        osc.connect(g);
+        this.connectOut(g, true);
         osc.start(now);
-        osc.stop(now + 0.5);
+        osc.stop(now + 0.7);
       }
 
+      // ❄️ 持續冰霜射線（濾波風聲 + 晶體音）
       updateBeam(active) {
         if (this.muted || !this.ctx || !active) {
           this.stopBeam();
           return;
         }
-        if (!this.beamOsc) {
+        if (!this.beamNodes) {
           const now = this.ctx.currentTime;
-          this.beamOsc = this.ctx.createOscillator();
-          this.beamGain = this.ctx.createGain();
-          this.beamOsc.type = 'triangle';
-          this.beamOsc.frequency.setValueAtTime(560, now);
-          this.beamGain.gain.setValueAtTime(0.045, now);
-          this.beamOsc.connect(this.beamGain);
-          this.beamGain.connect(this.ctx.destination);
-          this.beamOsc.start(now);
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(640, now);
+          oscGain.gain.setValueAtTime(0.04, now);
+          osc.connect(oscGain);
+          this.connectOut(oscGain, true);
+          osc.start(now);
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          noise.loop = true;
+          const bpf = this.ctx.createBiquadFilter();
+          bpf.type = 'bandpass';
+          bpf.frequency.setValueAtTime(2400, now);
+          bpf.Q.setValueAtTime(3.0, now);
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.07, now);
+          noise.connect(bpf);
+          bpf.connect(nGain);
+          this.connectOut(nGain, false);
+          noise.start(now);
+
+          this.beamNodes = { osc, noise };
         }
       }
 
       stopBeam() {
-        if (this.beamOsc) {
+        if (this.beamNodes) {
           try {
-            this.beamOsc.stop();
-            this.beamOsc.disconnect();
+            this.beamNodes.osc.stop();
+            this.beamNodes.noise.stop();
           } catch (e) {}
-          this.beamOsc = null;
-          this.beamGain = null;
+          this.beamNodes = null;
         }
       }
 
@@ -490,30 +713,30 @@
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(720, now);
-        osc.frequency.exponentialRampToValueAtTime(1440, now + 0.18);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.16);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(g);
+        this.connectOut(g, true);
         osc.start(now);
-        osc.stop(now + 0.25);
+        osc.stop(now + 0.24);
       }
 
       playHit() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(210, now);
-        osc.frequency.exponentialRampToValueAtTime(65, now + 0.08);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(185, now);
+        osc.frequency.exponentialRampToValueAtTime(58, now + 0.08);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(g);
+        this.connectOut(g, false);
         osc.start(now);
         osc.stop(now + 0.1);
       }
@@ -523,92 +746,88 @@
         const now = this.ctx.currentTime;
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
           const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-          gain.gain.setValueAtTime(0.12, now + idx * 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.28);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + idx * 0.07);
-          osc.stop(now + idx * 0.07 + 0.3);
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+          g.gain.setValueAtTime(0.16, now + idx * 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.35);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now + idx * 0.065);
+          osc.stop(now + idx * 0.065 + 0.38);
         });
       }
 
       playBossWarning() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(110, now);
-        osc.frequency.linearRampToValueAtTime(65, now + 0.7);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.78);
+        [0, 0.38].forEach(offset => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(92, now + offset);
+          osc.frequency.linearRampToValueAtTime(55, now + offset + 0.34);
+          const lpf = this.ctx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.setValueAtTime(420, now + offset);
+          g.gain.setValueAtTime(0.32, now + offset);
+          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.36);
+          osc.connect(lpf);
+          lpf.connect(g);
+          this.connectOut(g, true);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.38);
+        });
       }
 
       playPlayerDamage() {
         if (this.muted || !this.ctx) return;
+        this.playExplosion(false);
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const g = this.ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(130, now);
-        osc.frequency.linearRampToValueAtTime(38, now + 0.28);
-        gain.gain.setValueAtTime(0.22, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.linearRampToValueAtTime(36, now + 0.28);
+        g.gain.setValueAtTime(0.25, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(g);
+        this.connectOut(g, false);
         osc.start(now);
         osc.stop(now + 0.32);
       }
 
       playUltimate() {
         if (this.muted || !this.ctx) return;
+        this.playExplosion(true);
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(28, now + 1.1);
-        gain.gain.setValueAtTime(0.26, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 1.2);
-
-        const bufferSize = this.ctx.sampleRate * 0.7;
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-        }
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-        const noiseGain = this.ctx.createGain();
-        noiseGain.gain.setValueAtTime(0.2, now);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-        noise.connect(noiseGain);
-        noiseGain.connect(this.ctx.destination);
-        noise.start(now);
+        [220, 330, 440, 660].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.25, now + 1.15);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+          osc.connect(g);
+          this.connectOut(g, true);
+          osc.start(now);
+          osc.stop(now + 1.22);
+        });
       }
     }
 
-    const sfx = new SoundFX();
+    const sfx = new CinematicAudio();
 
     // ---------------------------------------------------------------------------
-    // 2. DOM 元素與全域狀態
+    // 3. DOM 參照與全域遊戲狀態
     // ---------------------------------------------------------------------------
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const video = document.getElementById('cameraVideo');
 
     const hudEl = document.getElementById('hud');
+    const bottomDeckEl = document.getElementById('bottomDeck');
     const hpBarEl = document.getElementById('hpBar');
     const hpTextEl = document.getElementById('hpText');
     const manaBarEl = document.getElementById('manaBar');
@@ -616,19 +835,19 @@
     const manaContainerEl = document.getElementById('manaContainer');
     const chargeBarEl = document.getElementById('chargeBar');
     const chargeTextEl = document.getElementById('chargeText');
-    const hudUltBtnEl = document.getElementById('hudUltBtn');
     const waveTextEl = document.getElementById('waveText');
     const remainTextEl = document.getElementById('remainText');
     const scoreTextEl = document.getElementById('scoreText');
     const gestureIconEl = document.getElementById('gestureIcon');
     const gestureLabelEl = document.getElementById('gestureLabel');
     const switchCamBtnEl = document.getElementById('switchCamBtn');
+    const vibeBtnEl = document.getElementById('vibeBtn');
     const muteBtnEl = document.getElementById('muteBtn');
     const bossHudEl = document.getElementById('bossHud');
     const bossNameTextEl = document.getElementById('bossNameText');
     const bossHpTextEl = document.getElementById('bossHpText');
     const bossHpBarEl = document.getElementById('bossHpBar');
-    const fallbackControlsEl = document.getElementById('fallbackControls');
+    const btnCastUltEl = document.getElementById('btnCastUlt');
 
     const startScreenEl = document.getElementById('startScreen');
     const upgradeScreenEl = document.getElementById('upgradeScreen');
@@ -639,24 +858,25 @@
 
     const MAX_WAVE = 20;
 
-    // 玩家可升級的能力數值
+    // 玩家能力數值
     let stats = {};
     function resetStats() {
       stats = {
-        fireDamage: 28,
-        fireCount: 1,         // 多重火球數
-        fireRadius: 18,
-        megaDamage: 125,
-        megaRadius: 155,
-        beamDps: 68,
-        beamSlow: 0.35,
-        lightningDamage: 38,
+        fireDamage: 32,
+        fireCount: 1,
+        fireRadius: 20,
+        megaDamage: 165,
+        megaRadius: 195,
+        beamDps: 78,
+        beamSlow: 0.32,
+        lightningDamage: 46,
         lightningChains: 3,
-        blackholeDamage: 48,
-        blackholeRadius: 150,
-        blackholeDuration: 4.0,
-        chargeSpeed: 55,      // 每秒蓄力 %
-        manaRegen: 4.5,
+        blackholeDamage: 56,
+        blackholeRadius: 175,
+        blackholeDuration: 4.4,
+        slashDamage: 58,
+        chargeSpeed: 62,
+        manaRegen: 5.2,
         cooldownMult: 1.0,
         shieldReflect: 0
       };
@@ -666,83 +886,88 @@
     // 升級卡片池
     const UPGRADE_POOL = [
       {
-        id: 'fire_dmg', icon: '🔥', title: '烈焰增幅', color: 'text-orange-300',
-        desc: '火球與流星爆傷害 +30%，爆炸範圍擴大',
-        apply: () => { stats.fireDamage *= 1.3; stats.megaDamage *= 1.3; stats.megaRadius += 25; }
+        id: 'fire_dmg', icon: '🔥', title: '熾焰星核', color: 'text-orange-300',
+        desc: '火球與過載流星爆傷害 +32%，爆炸範圍擴大',
+        apply: () => { stats.fireDamage *= 1.32; stats.megaDamage *= 1.32; stats.megaRadius += 30; }
       },
       {
         id: 'fire_multi', icon: '☄️', title: '多重烈焰陣', color: 'text-amber-300',
-        desc: '每次張掌額外多射出 +1 顆追蹤火球（最多 5 顆）',
+        desc: '每次施法額外多射出 +1 顆追蹤火球（最多 5 顆）',
         apply: () => { stats.fireCount = Math.min(5, stats.fireCount + 1); }
       },
       {
-        id: 'beam_master', icon: '❄️', title: '極寒凍結', color: 'text-cyan-300',
-        desc: '冰霜射線每秒傷害 +35%，並進一步減緩敵人移動',
-        apply: () => { stats.beamDps *= 1.35; stats.beamSlow = Math.max(0.15, stats.beamSlow - 0.06); }
+        id: 'beam_master', icon: '❄️', title: '絕對零度', color: 'text-cyan-300',
+        desc: '極寒射線傷害 +35%，深度冰緩敵人與彈幕',
+        apply: () => { stats.beamDps *= 1.35; stats.beamSlow = Math.max(0.14, stats.beamSlow - 0.06); }
       },
       {
-        id: 'chain_thunder', icon: '⚡', title: '九霄雷霆鏈', color: 'text-indigo-300',
-        desc: '連鎖天雷傷害 +30%，且額外彈跳 +1 個目標',
-        apply: () => { stats.lightningDamage *= 1.3; stats.lightningChains += 1; }
+        id: 'chain_thunder', icon: '⚡', title: '破盾天雷鏈', color: 'text-indigo-300',
+        desc: '破盾天雷傷害 +32%，且額外彈跳 +1 個目標',
+        apply: () => { stats.lightningDamage *= 1.32; stats.lightningChains += 1; }
       },
       {
-        id: 'void_hole', icon: '🌌', title: '深淵引力場', color: 'text-fuchsia-300',
-        desc: '重力黑洞範圍 +25%、持續時間 +1 秒、傷害 +35%',
+        id: 'void_hole', icon: '🌌', title: '深淵奇點', color: 'text-fuchsia-300',
+        desc: '重力黑洞範圍 +25%、持續 +1 秒、傷害 +35%',
         apply: () => { stats.blackholeRadius *= 1.25; stats.blackholeDuration += 1.0; stats.blackholeDamage *= 1.35; }
       },
       {
-        id: 'fast_charge', icon: '💥', title: '瞬時過載蓄力', color: 'text-yellow-300',
+        id: 'slash_master', icon: '⚔️', title: '居合彈反劍氣', color: 'text-yellow-300',
+        desc: '揮手斬擊與彈反傷害 +45%，揮砍範圍更大',
+        apply: () => { stats.slashDamage *= 1.45; }
+      },
+      {
+        id: 'fast_charge', icon: '💥', title: '瞬時過載蓄力', color: 'text-orange-200',
         desc: '握拳蓄力速度 +55%，蓄力流星爆威力 +35%',
         apply: () => { stats.chargeSpeed *= 1.55; stats.megaDamage *= 1.35; }
       },
       {
         id: 'vitality', icon: '💖', title: '聖泉生命祝福', color: 'text-rose-300',
-        desc: '最大生命 +25，並立即回復 50 點生命值',
-        apply: () => { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 50); }
+        desc: '最大生命 +25，並立即回復 55 點生命值',
+        apply: () => { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 55); }
       },
       {
-        id: 'mana_flow', icon: '✨', title: '奧術星河湧流', color: 'text-purple-300',
-        desc: '魔力自然回復與大招充能速度大幅提升 +45%',
-        apply: () => { stats.manaRegen *= 1.45; state.mana = Math.min(state.maxMana, state.mana + 30); }
+        id: 'mana_flow', icon: '✨', title: '星辰共鳴', color: 'text-purple-300',
+        desc: '大招充能速度提升 +45%，並立即獲得 35% 能量',
+        apply: () => { stats.manaRegen *= 1.45; state.mana = Math.min(state.maxMana, state.mana + 35); }
       },
       {
         id: 'haste', icon: '🌀', title: '疾速詠唱', color: 'text-sky-300',
-        desc: '所有魔法施法間隔縮短 18%',
+        desc: '所有魔法冷卻間隔縮短 18%',
         apply: () => { stats.cooldownMult = Math.max(0.45, stats.cooldownMult * 0.82); }
-      },
-      {
-        id: 'aegis', icon: '🛡️', title: '荊棘聖光結界', color: 'text-emerald-300',
-        desc: '開啟護盾格擋攻擊時，反彈聖光衝擊傷害全場魔物',
-        apply: () => { stats.shieldReflect += 35; state.hp = Math.min(state.maxHp, state.hp + 20); }
       }
     ];
 
     const state = {
       running: false,
       pausedForUpgrade: false,
-      mode: 'ar',             // 'ar' | 'fallback'
-      facingMode: 'environment', // 預設後鏡頭 'environment'，可切換 'user'
+      mode: 'ar',                // 'ar' | 'fallback'
+      facingMode: 'environment', // 預設後鏡頭
+      activeElement: 'fire',     // 'fire' | 'ice' | 'lightning' | 'blackhole'
       width: window.innerWidth,
       height: window.innerHeight,
       hp: 100,
       maxHp: 100,
       mana: 50,
       maxMana: 100,
-      charge: 0,              // 0 ~ 100 蓄力槽
+      charge: 0,
       score: 0,
       wave: 1,
       kills: 0,
-      waveQueue: [],          // 當前波次待生成的怪物清單
+      waveQueue: [],
+      hitstop: 0,                // 命中頓幀計時器
       screenShake: 0,
       damageFlash: 0,
+      whiteFlash: 0,
       ultFlash: 0,
       shieldActive: false,
       beamActive: false,
+      circleDeploy: 0,           // 巨型魔法陣展開動畫進度 0..1
       lastTime: 0,
       spawnTimer: 1.0,
       fireCooldown: 0,
       lightningCooldown: 0,
       blackholeCooldown: 0,
+      slashCooldown: 0,
       ultCooldown: 0,
       waveBannerTimer: 0,
       waveBannerText: ''
@@ -754,30 +979,36 @@
     let fireballs = [];
     let blackholes = [];
     let enemyOrbs = [];
+    let slashes = [];
     let particles = [];
     let shockwaves = [];
     let floatingTexts = [];
     let lightnings = [];
     let stars = [];
 
-    // MediaPipe 手勢狀態
+    // MediaPipe 手勢與揮動追蹤
     let handsModel = null;
     let currentStream = null;
     let isDetecting = false;
     let detectedHands = [];
+    let prevHandPos = null;
+    let handGestureSmooth = 'idle';
+    let gestureHoldFrames = 0;
     let videoDrawMetrics = { dx: 0, dy: 0, dw: 1, dh: 1 };
 
-    // 免鏡頭測試模式輸入
+    // 觸控／滑鼠（同時支援 AR 畫面點擊滑動與免鏡頭模式）
     const pointer = {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
-      down: false,
-      mode: 'fire' // 'fire' | 'beam' | 'lightning' | 'blackhole'
+      lastX: window.innerWidth / 2,
+      lastY: window.innerHeight / 2,
+      down: false
     };
     const keys = { space: false };
+    let uiHoldShield = false;
 
     // ---------------------------------------------------------------------------
-    // 3. 畫布自適應與星空背景
+    // 4. 畫布自適應與星空背景
     // ---------------------------------------------------------------------------
     function resizeCanvas() {
       state.width = window.innerWidth;
@@ -794,7 +1025,7 @@
         stars.push({
           x: Math.random() * state.width,
           y: Math.random() * state.height,
-          r: Math.random() * 1.9 + 0.4,
+          r: Math.random() * 2 + 0.4,
           alpha: Math.random() * 0.75 + 0.2,
           speed: Math.random() * 0.7 + 0.2
         });
@@ -805,7 +1036,7 @@
     resizeCanvas();
 
     // ---------------------------------------------------------------------------
-    // 4. 相機與 MediaPipe Hands 初始化 (支援後鏡頭 / 前鏡頭)
+    // 5. 相機與超穩 MediaPipe 手勢追蹤（只辨識 張掌 / 握拳 + 快速揮動）
     // ---------------------------------------------------------------------------
     function stopCameraStream() {
       if (currentStream) {
@@ -829,7 +1060,6 @@
           throw new Error('此瀏覽器不支援相機存取（請確認網址為 HTTPS）。');
         }
 
-        // 先嘗試請求指定的後鏡頭或前鏡頭，若裝置無後鏡頭（如筆電）則自動退回任意可用鏡頭
         let stream = null;
         try {
           stream = await navigator.mediaDevices.getUserMedia({
@@ -856,7 +1086,6 @@
           };
         });
 
-        // 確認實際開啟的鏡頭方向
         const trackSettings = stream.getVideoTracks()[0]?.getSettings?.();
         if (trackSettings && trackSettings.facingMode) {
           state.facingMode = trackSettings.facingMode === 'user' ? 'user' : 'environment';
@@ -864,18 +1093,19 @@
         updateCameraBadge();
 
         if (!handsModel) {
-          loadingTextEl.textContent = '正在載入 MediaPipe 手勢魔法模型...';
+          loadingTextEl.textContent = '正在載入超穩手勢感測引擎...';
           if (typeof Hands === 'undefined') {
             throw new Error('MediaPipe Hands 載入失敗，請確認網路連線。');
           }
           handsModel = new Hands({
             locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
           });
+          // modelComplexity: 0 在手機後鏡頭上速度更快、延遲更低、追蹤更順
           handsModel.setOptions({
             maxNumHands: 2,
-            modelComplexity: 1,
-            minDetectionConfidence: 0.62,
-            minTrackingConfidence: 0.58
+            modelComplexity: 0,
+            minDetectionConfidence: 0.52,
+            minTrackingConfidence: 0.48
           });
           handsModel.onResults(onHandsResults);
         }
@@ -900,11 +1130,11 @@
           <div class="font-bold text-rose-300 mb-1">📷 ${isPermissionDenied ? '攝影機權限被瀏覽器封鎖' : '無法開啟攝影機'}</div>
           <div class="text-rose-100/90 leading-relaxed mb-2.5">
             ${isPermissionDenied
-              ? '請確認你是透過 <strong>HTTPS 網址</strong> 開啟並允許相機權限。也可以先使用下方的免鏡頭模式體驗完整 20 關魔法戰！'
+              ? '請透過 <strong>HTTPS 網址</strong> 開啟並允許相機權限。你也可以先點下方體驗完整 3.0 觸控版！'
               : `原因：${err?.message || '找不到可用鏡頭'}`}
           </div>
           <button id="quickFallbackBtn" class="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer transition">
-            🖱️ 立即進入「免鏡頭測試模式」
+            👆 立即進入「免鏡頭觸控模式」
           </button>
         `;
         cameraErrorBoxEl.classList.remove('hidden');
@@ -916,7 +1146,6 @@
       switchCamBtnEl.textContent = state.facingMode === 'environment' ? '🔄 後鏡' : '🔄 前鏡';
     }
 
-    // 根據是否為前鏡頭決定是否水平鏡像
     function mapLandmarkToCanvas(lm) {
       const isMirrored = state.facingMode === 'user';
       const nx = isMirrored ? (1 - lm.x) : lm.x;
@@ -926,45 +1155,32 @@
       };
     }
 
-    // 辨識 6 種手勢
-    function classifyGesture(landmarks) {
+    // 超穩二元分類：只分「握拳 (fist)」與「張掌 (palm)」，對後鏡頭拍手背依然極穩
+    function classifySimpleGesture(landmarks) {
       const wrist = landmarks[0];
-      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const palmBase = landmarks[9];
+      const handSize = Math.max(0.05, Math.hypot(palmBase.x - wrist.x, palmBase.y - wrist.y));
 
-      const indexOpen = dist(landmarks[8], wrist) > dist(landmarks[6], wrist) * 1.12;
-      const middleOpen = dist(landmarks[12], wrist) > dist(landmarks[10], wrist) * 1.12;
-      const ringOpen = dist(landmarks[16], wrist) > dist(landmarks[14], wrist) * 1.12;
-      const pinkyOpen = dist(landmarks[20], wrist) > dist(landmarks[18], wrist) * 1.12;
+      const tips = [8, 12, 16, 20];
+      let avgTipDist = 0;
+      for (const idx of tips) {
+        avgTipDist += Math.hypot(landmarks[idx].x - wrist.x, landmarks[idx].y - wrist.y) / handSize;
+      }
+      avgTipDist /= tips.length;
 
-      const openCount = [indexOpen, middleOpen, ringOpen, pinkyOpen].filter(Boolean).length;
-
-      if (openCount === 0) {
-        return 'fist'; // ✊ 緊握拳頭 -> 聖光護盾 + 蓄力
-      }
-      if (indexOpen && pinkyOpen && !middleOpen && !ringOpen) {
-        return 'rock'; // 🤘 搖滾手勢 -> 重力黑洞
-      }
-      if (indexOpen && middleOpen && !ringOpen && !pinkyOpen) {
-        return 'peace'; // ✌️ 剪刀手 -> 連鎖天雷
-      }
-      if (indexOpen && !middleOpen && !ringOpen && !pinkyOpen) {
-        return 'point'; // ☝️ 比出食指 -> 冰霜射線
-      }
-      if (openCount >= 3) {
-        return 'palm'; // 🖐️ 張開手掌 -> 烈焰火球 / 蓄力流星爆
-      }
-      return 'idle';
+      // 握拳時四指指尖距離手腕通常 < 1.38 倍掌長；張開時 > 1.55 倍
+      if (avgTipDist < 1.42) return 'fist';
+      return 'palm';
     }
 
     function onHandsResults(results) {
       const list = [];
       if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
         for (const lm of results.multiHandLandmarks) {
-          const gesture = classifyGesture(lm);
+          const rawGesture = classifySimpleGesture(lm);
           const palmPos = mapLandmarkToCanvas(lm[9]);
-          const indexTip = mapLandmarkToCanvas(lm[8]);
           const mapped = lm.map(mapLandmarkToCanvas);
-          list.push({ landmarks: mapped, gesture, palmPos, indexTip });
+          list.push({ landmarks: mapped, gesture: rawGesture, palmPos });
         }
       }
       detectedHands = list;
@@ -979,41 +1195,43 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 5. 波次生成表 (Wave 1 ~ 20，Wave 10 & 20 為大 Boss)
+    // 6. 20 關波次設計與升級系統
     // ---------------------------------------------------------------------------
     function buildWaveQueue(wave) {
       const queue = [];
       if (wave === 10) {
-        queue.push('boss10', 'eye', 'eye', 'wisp', 'wisp');
+        queue.push('boss10', 'eye', 'wisp', 'slime');
         return queue;
       }
       if (wave === 20) {
-        queue.push('boss20', 'skull', 'skull', 'wisp', 'golem');
+        queue.push('boss20', 'golem', 'wisp', 'skull', 'slime');
         return queue;
       }
 
-      const totalCount = Math.min(22, 4 + Math.floor(wave * 1.15));
+      const totalCount = Math.min(20, 4 + Math.floor(wave * 1.1));
       for (let i = 0; i < totalCount; i++) {
         const r = Math.random();
         if (wave <= 2) {
-          queue.push(r < 0.7 ? 'slime' : 'eye');
+          queue.push(r < 0.65 ? 'slime' : 'eye');
         } else if (wave <= 5) {
-          if (r < 0.4) queue.push('slime');
-          else if (r < 0.75) queue.push('eye');
+          if (r < 0.35) queue.push('slime');
+          else if (r < 0.7) queue.push('eye');
           else queue.push('wisp');
         } else if (wave <= 9) {
-          if (r < 0.25) queue.push('slime');
-          else if (r < 0.52) queue.push('eye');
-          else if (r < 0.78) queue.push('wisp');
-          else queue.push('skull');
+          if (r < 0.22) queue.push('slime');
+          else if (r < 0.46) queue.push('eye');
+          else if (r < 0.72) queue.push('wisp');
+          else if (r < 0.88) queue.push('skull');
+          else queue.push('golem');
         } else if (wave <= 15) {
-          if (r < 0.22) queue.push('eye');
-          else if (r < 0.48) queue.push('wisp');
-          else if (r < 0.76) queue.push('skull');
+          if (r < 0.2) queue.push('slime');
+          else if (r < 0.42) queue.push('eye');
+          else if (r < 0.64) queue.push('wisp');
+          else if (r < 0.82) queue.push('skull');
           else queue.push('golem');
         } else {
-          if (r < 0.25) queue.push('wisp');
-          else if (r < 0.6) queue.push('skull');
+          if (r < 0.22) queue.push('wisp');
+          else if (r < 0.52) queue.push('skull');
           else queue.push('golem');
         }
       }
@@ -1023,20 +1241,22 @@
     function startWave(waveNum) {
       state.wave = waveNum;
       state.waveQueue = buildWaveQueue(waveNum);
-      state.spawnTimer = 0.6;
+      state.spawnTimer = 0.55;
       state.pausedForUpgrade = false;
       enemyOrbs = [];
 
       if (waveNum === 10) {
-        state.waveBannerText = '⚠️ WAVE 10 BOSS：虛空萬眼支配者 降臨！';
+        state.waveBannerText = '⚠️ WAVE 10 BOSS：虛空萬眼支配者！';
         state.waveBannerTimer = 3.2;
         sfx.playBossWarning();
+        haptic([100, 60, 140]);
       } else if (waveNum === 20) {
-        state.waveBannerText = '🔥 FINAL BOSS：煉獄炎魔領主 覺醒！';
+        state.waveBannerText = '🔥 FINAL BOSS：煉獄炎魔領主！';
         state.waveBannerTimer = 3.5;
         sfx.playBossWarning();
+        haptic([120, 60, 120, 60, 180]);
       } else {
-        state.waveBannerText = `✨ WAVE ${waveNum} / ${MAX_WAVE} 開始！`;
+        state.waveBannerText = `✨ WAVE ${waveNum} / ${MAX_WAVE}`;
         state.waveBannerTimer = 2.0;
       }
       updateHUD();
@@ -1046,19 +1266,19 @@
       state.pausedForUpgrade = true;
       sfx.stopBeam();
       sfx.playUpgrade();
+      haptic([30, 40, 60]);
 
       document.getElementById('clearedWaveNum').textContent = state.wave;
       const nextWave = state.wave + 1;
       const hintEl = document.getElementById('nextWaveHint');
       if (nextWave === 10) {
-        hintEl.innerHTML = '<span class="text-rose-400 font-bold">⚠️ 警告：下一關將迎戰第 10 關大 Boss【虛空萬眼支配者】！</span>';
+        hintEl.innerHTML = '<span class="text-rose-400 font-bold">⚠️ 下一關將迎戰第 10 關大 Boss【虛空萬眼支配者】！記得揮手彈反金色法球！</span>';
       } else if (nextWave === 20) {
         hintEl.innerHTML = '<span class="text-amber-300 font-bold">🔥 最終決戰預告：下一關將迎戰第 20 關魔王【煉獄炎魔領主】！</span>';
       } else {
-        hintEl.textContent = `準備迎接第 ${nextWave} 波異次元魔潮，選擇一項強化：`;
+        hintEl.textContent = `準備迎接第 ${nextWave} 波異次元魔潮，選擇一項奧術覺醒：`;
       }
 
-      // 隨機抽取 3 張不重複升級卡
       const shuffled = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
       const container = document.getElementById('upgradeCardsContainer');
       container.innerHTML = '';
@@ -1078,8 +1298,9 @@
         `;
         card.addEventListener('click', () => {
           upg.apply();
+          haptic(25);
           upgradeScreenEl.classList.add('hidden');
-          addFloatingText(state.width / 2, state.height * 0.4, `${upg.icon} 獲得【${upg.title}】`, '#fde047', 26);
+          addFloatingText(state.width / 2, state.height * 0.4, `${upg.icon} 覺醒【${upg.title}】`, '#fde047', 26);
           startWave(state.wave + 1);
         });
         container.appendChild(card);
@@ -1089,7 +1310,7 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 6. 遊戲啟動、結束與 HUD 更新
+    // 7. 遊戲啟停與 HUD 更新
     // ---------------------------------------------------------------------------
     function startGame(mode) {
       sfx.init();
@@ -1103,21 +1324,27 @@
       state.charge = 0;
       state.score = 0;
       state.kills = 0;
+      state.hitstop = 0;
       state.screenShake = 0;
       state.damageFlash = 0;
+      state.whiteFlash = 0;
       state.ultFlash = 0;
       state.shieldActive = false;
       state.beamActive = false;
+      state.circleDeploy = 0;
       state.fireCooldown = 0;
       state.lightningCooldown = 0;
       state.blackholeCooldown = 0;
+      state.slashCooldown = 0;
       state.ultCooldown = 0;
+      prevHandPos = null;
 
       portals = [];
       monsters = [];
       fireballs = [];
       blackholes = [];
       enemyOrbs = [];
+      slashes = [];
       particles = [];
       shockwaves = [];
       floatingTexts = [];
@@ -1127,17 +1354,17 @@
       upgradeScreenEl.classList.add('hidden');
       gameOverScreenEl.classList.add('hidden');
       hudEl.classList.remove('hidden');
+      bottomDeckEl.classList.remove('hidden');
       bossHudEl.classList.add('hidden');
 
       if (mode === 'fallback') {
-        fallbackControlsEl.classList.remove('hidden');
         switchCamBtnEl.classList.add('hidden');
       } else {
-        fallbackControlsEl.classList.add('hidden');
         switchCamBtnEl.classList.remove('hidden');
         updateCameraBadge();
       }
 
+      setActiveElement('fire');
       startWave(1);
       state.lastTime = performance.now();
     }
@@ -1146,7 +1373,7 @@
       state.running = false;
       sfx.stopBeam();
       hudEl.classList.add('hidden');
-      fallbackControlsEl.classList.add('hidden');
+      bottomDeckEl.classList.add('hidden');
       upgradeScreenEl.classList.add('hidden');
 
       document.getElementById('endEmoji').textContent = victory ? '🏆' : '💀';
@@ -1156,7 +1383,7 @@
         ? 'font-fantasy text-2xl sm:text-3xl font-black text-amber-300 mb-1'
         : 'font-fantasy text-3xl font-black text-rose-400 mb-1';
       document.getElementById('endSubtitle').textContent = victory
-        ? '你成功擊敗煉獄炎魔領主，封印了全部 20 波異次元裂縫！'
+        ? '你成功彈反魔王攻勢，封印了全部 20 波異次元裂縫！'
         : '異次元魔物突破了你的奧術結界';
 
       document.getElementById('finalWave').textContent = `${state.wave} / ${MAX_WAVE}`;
@@ -1174,23 +1401,17 @@
       manaTextEl.textContent = `${Math.floor(manaPct)}%`;
 
       chargeBarEl.style.width = `${Math.min(100, state.charge)}%`;
-      chargeTextEl.textContent = state.charge >= 55 ? `${Math.floor(state.charge)}% 🔥可爆發!` : `${Math.floor(state.charge)}%`;
+      chargeTextEl.textContent = state.charge >= 55 ? `${Math.floor(state.charge)}% 🔥可轟爆!` : `${Math.floor(state.charge)}%`;
 
       const ultReady = state.mana >= state.maxMana;
-      hudUltBtnEl.classList.toggle('hidden', !ultReady);
       manaContainerEl.classList.toggle('ult-ready', ultReady);
-
-      const btnUlt = document.getElementById('btnModeUlt');
-      if (btnUlt) {
-        btnUlt.classList.toggle('opacity-50', !ultReady);
-        btnUlt.classList.toggle('ult-ready', ultReady);
-      }
+      btnCastUltEl.classList.toggle('opacity-45', !ultReady);
+      btnCastUltEl.classList.toggle('ult-ready', ultReady);
 
       waveTextEl.textContent = state.wave;
       remainTextEl.textContent = state.waveQueue.length + portals.length + monsters.length;
       scoreTextEl.textContent = state.score.toLocaleString();
 
-      // 更新 Boss 血條
       const boss = monsters.find(m => m.isBoss);
       if (boss) {
         bossHudEl.classList.remove('hidden');
@@ -1210,64 +1431,74 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 7. 怪物生成與魔法施放系統
+    // 8. 怪物生成（含護盾、分裂、閃現預警、彈反金球）
     // ---------------------------------------------------------------------------
     function spawnPortalForType(type) {
       const isBoss = type === 'boss10' || type === 'boss20';
       const x = isBoss ? state.width / 2 : state.width * (0.15 + Math.random() * 0.7);
-      const y = isBoss ? state.height * 0.36 : state.height * (0.18 + Math.random() * 0.48);
+      const y = isBoss ? state.height * 0.34 : state.height * (0.18 + Math.random() * 0.46);
 
       portals.push({
         x, y,
         radius: 0,
-        maxRadius: isBoss ? 115 : 54,
-        life: isBoss ? 1.6 : 1.0,
+        maxRadius: isBoss ? 125 : 58,
+        life: isBoss ? 1.5 : 0.9,
         spawned: false,
         type,
         angle: 0
       });
     }
 
-    function spawnMonster(x, y, type) {
+    function spawnMonster(x, y, type, isMini = false) {
       const waveScale = 1 + (state.wave - 1) * 0.16;
       const cfg = {
-        slime:  { hp: 50,   speed: 0.085, score: 100,  size: 46, dmg: 12, isBoss: false },
-        eye:    { hp: 44,   speed: 0.105, score: 140,  size: 44, dmg: 14, isBoss: false },
-        wisp:   { hp: 38,   speed: 0.145, score: 170,  size: 40, dmg: 15, isBoss: false },
-        skull:  { hp: 115,  speed: 0.072, score: 260,  size: 58, dmg: 20, isBoss: false },
-        golem:  { hp: 190,  speed: 0.055, score: 350,  size: 68, dmg: 26, isBoss: false },
-        boss10: { hp: 1350, speed: 0.032, score: 2500, size: 115, dmg: 28, isBoss: true },
-        boss20: { hp: 2800, speed: 0.036, score: 6000, size: 132, dmg: 35, isBoss: true }
+        slime:     { hp: 56,   speed: 0.082, score: 110,  size: 48, dmg: 12, isBoss: false, shield: 0 },
+        miniSlime: { hp: 24,   speed: 0.155, score: 50,   size: 28, dmg: 7,  isBoss: false, shield: 0 },
+        eye:       { hp: 52,   speed: 0.095, score: 150,  size: 46, dmg: 14, isBoss: false, shield: 0 },
+        wisp:      { hp: 46,   speed: 0.125, score: 185,  size: 42, dmg: 18, isBoss: false, shield: 0 },
+        skull:     { hp: 120,  speed: 0.075, score: 270,  size: 58, dmg: 20, isBoss: false, shield: 0 },
+        golem:     { hp: 165,  speed: 0.056, score: 380,  size: 70, dmg: 26, isBoss: false, shield: 110 },
+        boss10:    { hp: 1450, speed: 0.032, score: 2500, size: 118, dmg: 28, isBoss: true, shield: 260 },
+        boss20:    { hp: 3000, speed: 0.036, score: 6500, size: 136, dmg: 35, isBoss: true, shield: 450 }
       }[type];
 
       const finalHp = cfg.isBoss ? cfg.hp : cfg.hp * waveScale;
+      const finalShield = cfg.shield > 0 ? (cfg.isBoss ? cfg.shield : cfg.shield * waveScale) : 0;
 
       monsters.push({
         x, y,
-        vx: cfg.isBoss ? 55 : (Math.random() - 0.5) * (type === 'wisp' ? 140 : 68),
-        vy: cfg.isBoss ? 25 : (Math.random() - 0.5) * 48,
-        z: cfg.isBoss ? 0.55 : 0.2,
+        vx: cfg.isBoss ? 58 : (Math.random() - 0.5) * (type === 'wisp' ? 145 : 70),
+        vy: cfg.isBoss ? 26 : (Math.random() - 0.5) * 48,
+        z: isMini ? 0.52 : (cfg.isBoss ? 0.55 : 0.22),
         type,
         isBoss: cfg.isBoss,
         hp: finalHp,
         maxHp: finalHp,
+        shield: finalShield,
+        maxShield: finalShield,
         speed: cfg.speed,
         scoreVal: cfg.score,
         baseSize: cfg.size,
         dmg: cfg.dmg,
         hitFlash: 0,
+        squash: 0,           // 受擊擠壓變形
         slowTimer: 0,
-        shootTimer: cfg.isBoss ? 1.8 : (2.2 + Math.random() * 1.4),
+        stunTimer: 0,        // 被彈反或破盾時暈眩！
+        blinkWarnTimer: 0,   // 閃現刺客紅線預警計時
+        blinkCooldown: type === 'wisp' ? (2.6 + Math.random() * 1.5) : 999,
+        shootTimer: cfg.isBoss ? 1.7 : (2.1 + Math.random() * 1.3),
         bobOffset: Math.random() * Math.PI * 2
       });
 
       if (cfg.isBoss) {
-        addShockwave(x, y, '#e879f9', 260);
-        state.screenShake = 18;
+        addShockwave(x, y, '#e879f9', 300);
+        state.screenShake = 20;
       }
     }
 
-    // 🔥 烈焰火球（支援多重散射）
+    // ---------------------------------------------------------------------------
+    // 9. 魔法施放、揮手斬擊與【彈反機制】
+    // ---------------------------------------------------------------------------
     function castFireball(originX, originY) {
       const sorted = [...monsters].sort((a, b) =>
         Math.hypot(a.x - originX, a.y - originY) - Math.hypot(b.x - originX, b.y - originY)
@@ -1275,11 +1506,11 @@
 
       for (let i = 0; i < stats.fireCount; i++) {
         const target = sorted[i % Math.max(1, sorted.length)];
-        let tx = target ? target.x : state.width / 2;
-        let ty = target ? target.y : state.height * 0.4;
+        const tx = target ? target.x : state.width / 2;
+        const ty = target ? target.y : state.height * 0.4;
         const spread = (i - (stats.fireCount - 1) / 2) * 0.14;
         const angle = Math.atan2(ty - originY, tx - originX) + spread;
-        const speed = 820;
+        const speed = 860;
 
         fireballs.push({
           x: originX,
@@ -1292,11 +1523,11 @@
           life: 1.5
         });
       }
-      spawnParticles(originX, originY, '#fb923c', 12, 160);
+      spawnParticles(originX, originY, '#fb923c', 12, 180);
       sfx.playFireball(false);
+      haptic(14);
     }
 
-    // ☄️ 蓄力熾焰流星爆（握拳蓄力 >= 55% 後張掌爆發）
     function castMegaMeteor(originX, originY, chargePower) {
       const target = monsters.reduce((best, m) => {
         const d = Math.hypot(m.x - originX, m.y - originY);
@@ -1306,62 +1537,64 @@
       const tx = target ? target.x : state.width / 2;
       const ty = target ? target.y : state.height * 0.42;
       const angle = Math.atan2(ty - originY, tx - originX);
-      const mult = 0.8 + (chargePower / 100) * 0.65;
+      const mult = 0.85 + (chargePower / 100) * 0.7;
 
       fireballs.push({
         x: originX,
         y: originY,
-        vx: Math.cos(angle) * 680,
-        vy: Math.sin(angle) * 680,
-        radius: 36,
+        vx: Math.cos(angle) * 720,
+        vy: Math.sin(angle) * 720,
+        radius: 42,
         damage: stats.megaDamage * mult,
         blastRadius: stats.megaRadius,
         isMega: true,
         life: 1.8
       });
 
-      addShockwave(originX, originY, '#f97316', 140);
-      spawnParticles(originX, originY, '#fde047', 26, 260);
-      addFloatingText(originX, originY - 35, '☄️ 熾焰流星爆！', '#fde047', 26);
-      state.screenShake = 12;
+      addShockwave(originX, originY, '#f97316', 175);
+      spawnParticles(originX, originY, '#fde047', 34, 300);
+      addFloatingText(originX, originY - 40, '☄️ 過載・熾焰流星爆！', '#fde047', 28);
+      state.screenShake = 15;
       sfx.playFireball(true);
+      haptic([40, 30, 75]);
     }
 
-    // ⚡ 連鎖天雷術（✌️ 剪刀手）
     function castChainLightning(originX, originY) {
       if (monsters.length === 0) {
-        createLightning(originX, originY, originX + (Math.random() - 0.5) * 180, originY - 180, '#818cf8');
+        createLightning(originX, originY, originX + (Math.random() - 0.5) * 200, originY - 200, '#818cf8');
         sfx.playLightning();
+        haptic(18);
         return;
       }
 
+      // 優先鎖定有護盾的怪物！
       const hitSet = new Set();
       let currX = originX;
       let currY = originY;
 
       for (let step = 0; step < stats.lightningChains; step++) {
-        let nearest = null;
-        let bestD = Infinity;
+        let best = null;
+        let bestScore = Infinity;
         for (const m of monsters) {
           if (hitSet.has(m) || m.hp <= 0) continue;
-          const d = Math.hypot(m.x - currX, m.y - currY);
-          if (d < bestD) { bestD = d; nearest = m; }
+          const d = Math.hypot(m.x - currX, m.y - currY) * (m.shield > 0 ? 0.5 : 1);
+          if (d < bestScore) { bestScore = d; best = m; }
         }
-        if (!nearest) break;
+        if (!best) break;
 
-        hitSet.add(nearest);
-        createLightning(currX, currY, nearest.x, nearest.y, '#38bdf8');
-        createLightning(currX, currY, nearest.x, nearest.y, '#c084fc');
-        damageMonster(nearest, stats.lightningDamage, 0.08, '#818cf8');
-        currX = nearest.x;
-        currY = nearest.y;
+        hitSet.add(best);
+        createLightning(currX, currY, best.x, best.y, '#38bdf8');
+        createLightning(currX, currY, best.x, best.y, '#c084fc');
+        damageMonster(best, stats.lightningDamage, 0.09, '#818cf8', 'lightning');
+        currX = best.x;
+        currY = best.y;
       }
 
-      spawnParticles(originX, originY, '#818cf8', 10, 140);
+      spawnParticles(originX, originY, '#818cf8', 14, 170);
       sfx.playLightning();
+      haptic(22);
     }
 
-    // 🌌 星界重力黑洞（🤘 搖滾手勢）
     function castBlackhole(x, y) {
       if (blackholes.length >= 2) blackholes.shift();
       blackholes.push({
@@ -1371,32 +1604,84 @@
         maxLife: stats.blackholeDuration,
         angle: 0
       });
-      addShockwave(x, y, '#c026d3', 130);
-      addFloatingText(x, y - 35, '🌌 重力黑洞展開！', '#e879f9', 22);
+      addShockwave(x, y, '#c026d3', 160);
+      addFloatingText(x, y - 40, '🌌 深淵重力奇點！', '#e879f9', 24);
       sfx.playBlackhole();
+      haptic([25, 25, 45]);
     }
 
-    // 🌠 審判星辰隕落（🙌 雙手張開大招）
+    // ⚔️ 快速揮手 / 滑動：奧術斬擊波＋彈反金色法球！
+    function castArcaneSlash(x1, y1, x2, y2) {
+      if (state.slashCooldown > 0) return;
+      state.slashCooldown = 0.24;
+
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+
+      slashes.push({ x1, y1, x2, y2, mx, my, angle, life: 0.26, maxLife: 0.26 });
+      spawnParticles(mx, my, '#fef08a', 16, 240);
+
+      let parriedAny = false;
+
+      // 檢查是否彈反敵方彈幕（特別是金色彈反法球！）
+      for (const orb of enemyOrbs) {
+        if (orb.reflected) continue;
+        const distToMid = Math.hypot(orb.x - mx, orb.y - my);
+        if (distToMid < 145) {
+          orb.reflected = true;
+          orb.color = '#fde047';
+          orb.speed = -1.65; // 極速反彈回去！
+          parriedAny = true;
+
+          addShockwave(orb.x, orb.y, '#fde047', 160);
+          spawnParticles(orb.x, orb.y, '#fde047', 26, 320);
+          addFloatingText(orb.x, orb.y - 30, '⚔️ 完美彈反 PARRY!', '#fde047', 28);
+        }
+      }
+
+      // 揮砍範圍內怪物傷害
+      for (const m of monsters) {
+        if (Math.hypot(m.x - mx, m.y - my) < m.baseSize * m.z + 120) {
+          damageMonster(m, stats.slashDamage, 0.22, '#fef08a', 'slash');
+        }
+      }
+
+      if (parriedAny) {
+        state.hitstop = 0.055; // 彈反命中頓幀！
+        state.whiteFlash = 0.45;
+        state.screenShake = 18;
+        state.mana = Math.min(state.maxMana, state.mana + 18);
+        sfx.playSlash(true);
+        haptic([35, 30, 85]);
+      } else {
+        sfx.playSlash(false);
+        haptic(20);
+      }
+    }
+
+    // 🌠 星辰隕落大招
     function castUltimate() {
       if (state.mana < state.maxMana || state.ultCooldown > 0) return;
       state.mana = 0;
       state.ultCooldown = 2.0;
       state.ultFlash = 1.0;
-      state.screenShake = 26;
+      state.whiteFlash = 0.65;
+      state.hitstop = 0.07;
+      state.screenShake = 30;
       sfx.playUltimate();
+      haptic([80, 40, 80, 40, 150]);
 
-      for (const orb of enemyOrbs) {
-        spawnParticles(orb.x, orb.y, '#c084fc', 10, 160);
-      }
+      for (const orb of enemyOrbs) spawnParticles(orb.x, orb.y, '#c084fc', 10, 180);
       enemyOrbs = [];
 
-      addShockwave(state.width / 2, state.height / 2, '#facc15', Math.max(state.width, state.height) * 0.7);
+      addShockwave(state.width / 2, state.height / 2, '#facc15', Math.max(state.width, state.height) * 0.78);
 
       for (const m of monsters) {
         createLightning(m.x, 0, m.x, m.y, '#fde047');
         createLightning(state.width / 2, state.height, m.x, m.y, '#38bdf8');
-        addShockwave(m.x, m.y, '#f472b6', 140);
-        damageMonster(m, m.isBoss ? 260 : 180, m.isBoss ? 0.1 : 0.35, '#facc15');
+        addShockwave(m.x, m.y, '#f472b6', 165);
+        damageMonster(m, m.isBoss ? 320 : 220, m.isBoss ? 0.12 : 0.38, '#facc15', 'lightning');
       }
 
       for (let i = 0; i < 6; i++) {
@@ -1404,75 +1689,127 @@
         createLightning(rx, 0, rx + (Math.random() - 0.5) * 140, state.height * 0.78, '#e879f9');
       }
 
-      addFloatingText(state.width / 2, state.height * 0.32, '🌠 審判・星辰隕落！', '#fde047', 34);
+      addFloatingText(state.width / 2, state.height * 0.32, '🌠 審判・星辰隕落！', '#fde047', 36);
       updateHUD();
     }
 
-    function damageMonster(m, amount, knockback, color = '#fb923c') {
+    // 統一傷害處理（包含護盾減傷、雷擊3倍破盾、打斷閃現刺客、分裂史萊姆）
+    function damageMonster(m, amount, knockback, color = '#fb923c', element = 'fire') {
       if (m.hp <= 0) return;
-      m.hp -= amount;
+
+      // 命中時若正在閃現預警，直接打斷並暈眩！
+      if (m.blinkWarnTimer > 0) {
+        m.blinkWarnTimer = 0;
+        m.stunTimer = 2.0;
+        addFloatingText(m.x, m.y - 45, '⚡ 打斷閃現！', '#34d399', 24);
+        haptic([25, 25, 45]);
+      }
+
+      let finalDamage = amount;
+
+      // 護盾機制：普通攻擊被護盾大幅吸收，⚡ 破盾雷造成 3 倍破盾傷害！
+      if (m.shield > 0) {
+        const shieldDmg = element === 'lightning' ? amount * 3.0 : amount * 0.65;
+        m.shield -= shieldDmg;
+        m.hitFlash = 0.12;
+        m.squash = 0.22;
+
+        if (m.shield <= 0) {
+          m.shield = 0;
+          m.stunTimer = 2.6;
+          state.hitstop = 0.045;
+          state.screenShake = 14;
+          sfx.playShieldBreak();
+          haptic([40, 30, 75]);
+          addShockwave(m.x, m.y, '#38bdf8', 150);
+          spawnParticles(m.x, m.y, '#67e8f9', 30, 290);
+          addFloatingText(m.x, m.y - 45, '💥 護盾擊碎！暈眩！', '#38bdf8', 25);
+        } else {
+          sfx.playHit();
+          spawnParticles(m.x, m.y, '#38bdf8', 6, 130);
+          addFloatingText(m.x, m.y - 25, element === 'lightning' ? `⚡破盾 -${Math.round(shieldDmg)}` : `🛡️護盾 -${Math.round(shieldDmg)}`, '#67e8f9', 18);
+          return; // 護盾未破時不扣本體血量
+        }
+      }
+
+      m.hp -= finalDamage;
       m.hitFlash = 0.14;
+      m.squash = 0.32;
       if (!m.isBoss) {
         m.z = Math.max(0.18, m.z - knockback);
       } else {
-        m.z = Math.max(0.45, m.z - knockback * 0.25);
+        m.z = Math.max(0.45, m.z - knockback * 0.2);
       }
 
       sfx.playHit();
-      spawnParticles(m.x, m.y, color, 8, 160);
-      addFloatingText(m.x + (Math.random() - 0.5) * 26, m.y - 25, `-${Math.round(amount)}`, color, 19);
+      spawnParticles(m.x, m.y, color, 9, 180);
+      addFloatingText(m.x + (Math.random() - 0.5) * 28, m.y - 26, `-${Math.round(finalDamage)}`, color, 20);
 
       if (m.hp <= 0) {
         state.score += m.scoreVal;
         state.kills += 1;
-        state.mana = Math.min(state.maxMana, state.mana + (m.isBoss ? 60 : 10));
-        spawnParticles(m.x, m.y, '#c084fc', m.isBoss ? 65 : 26, m.isBoss ? 360 : 250);
-        spawnParticles(m.x, m.y, '#fde047', m.isBoss ? 40 : 14, 240);
-        addShockwave(m.x, m.y, m.isBoss ? '#facc15' : '#a855f7', m.isBoss ? 280 : 95);
-        addFloatingText(m.x, m.y - 42, `+${m.scoreVal}`, '#fde047', m.isBoss ? 30 : 22);
-        if (m.isBoss) state.screenShake = 24;
+        state.mana = Math.min(state.maxMana, state.mana + (m.isBoss ? 65 : 11));
+        spawnParticles(m.x, m.y, '#c084fc', m.isBoss ? 70 : 28, m.isBoss ? 380 : 260);
+        spawnParticles(m.x, m.y, '#fde047', m.isBoss ? 45 : 16, 260);
+        addShockwave(m.x, m.y, m.isBoss ? '#facc15' : '#a855f7', m.isBoss ? 300 : 110);
+        addFloatingText(m.x, m.y - 44, `+${m.scoreVal}`, '#fde047', m.isBoss ? 32 : 22);
+
+        if (m.isBoss) {
+          state.hitstop = 0.08;
+          state.whiteFlash = 0.55;
+          state.screenShake = 28;
+          sfx.playExplosion(true);
+          haptic([90, 50, 140]);
+        } else {
+          sfx.playExplosion(false);
+          haptic(28);
+        }
+
+        // 👾 分裂史萊姆機制：大型史萊姆擊破後分裂出 2 隻高速小史萊姆
+        if (m.type === 'slime' && state.wave >= 2) {
+          addFloatingText(m.x, m.y, '👾 分裂！', '#d8b4fe', 20);
+          spawnMonster(m.x - 42, m.y + 10, 'miniSlime', true);
+          spawnMonster(m.x + 42, m.y - 10, 'miniSlime', true);
+        }
+
         updateHUD();
       }
     }
 
     function damagePlayer(amount) {
       if (state.shieldActive) {
-        const reduced = Math.max(1, Math.floor(amount * 0.15));
+        const reduced = Math.max(1, Math.floor(amount * 0.12));
         state.hp = Math.max(0, state.hp - reduced);
-        state.screenShake = 5;
+        state.screenShake = 6;
         sfx.playShieldBlock();
-        addFloatingText(state.width / 2, state.height * 0.65, `🛡️ 聖光格擋 (-${reduced})`, '#38bdf8', 22);
-
-        // 荊棘聖光結界反傷
-        if (stats.shieldReflect > 0) {
-          addShockwave(state.width / 2, state.height / 2, '#34d399', 260);
-          for (const m of monsters) damageMonster(m, stats.shieldReflect, 0.1, '#34d399');
-        }
+        haptic(25);
+        addFloatingText(state.width / 2, state.height * 0.62, `🛡️ 聖光格擋 (-${reduced})`, '#38bdf8', 23);
       } else {
         state.hp = Math.max(0, state.hp - amount);
-        state.damageFlash = 0.75;
-        state.screenShake = 16;
+        state.damageFlash = 0.8;
+        state.screenShake = 20;
         sfx.playPlayerDamage();
-        addFloatingText(state.width / 2, state.height * 0.65, `💥 受到攻擊 -${amount}`, '#fb7185', 24);
+        haptic([85, 45, 95]);
+        addFloatingText(state.width / 2, state.height * 0.62, `💥 受到重擊 -${amount}`, '#fb7185', 25);
       }
       updateHUD();
       if (state.hp <= 0) endGame(false);
     }
 
     // ---------------------------------------------------------------------------
-    // 8. 華麗特效工具 (粒子、衝擊波、閃電、浮動文字)
+    // 10. 特效生成輔助
     // ---------------------------------------------------------------------------
     function spawnParticles(x, y, color, count, speed) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
-        const s = Math.random() * speed + 35;
+        const s = Math.random() * speed + 40;
         particles.push({
           x, y,
           vx: Math.cos(a) * s,
           vy: Math.sin(a) * s,
-          r: Math.random() * 4.5 + 1.8,
+          r: Math.random() * 5 + 2,
           color,
-          life: 0.4 + Math.random() * 0.4,
+          life: 0.38 + Math.random() * 0.42,
           maxLife: 0.8
         });
       }
@@ -1481,10 +1818,10 @@
     function addShockwave(x, y, color, maxRadius) {
       shockwaves.push({
         x, y, color,
-        radius: 12,
+        radius: 14,
         maxRadius,
-        life: 0.42,
-        maxLife: 0.42
+        life: 0.44,
+        maxLife: 0.44
       });
     }
 
@@ -1498,27 +1835,74 @@
       let cx = x1, cy = y1;
       for (let i = 1; i <= steps; i++) {
         const t = i / steps;
-        const nx = x1 + (x2 - x1) * t + (i < steps ? (Math.random() - 0.5) * 44 : 0);
-        const ny = y1 + (y2 - y1) * t + (i < steps ? (Math.random() - 0.5) * 44 : 0);
+        const nx = x1 + (x2 - x1) * t + (i < steps ? (Math.random() - 0.5) * 48 : 0);
+        const ny = y1 + (y2 - y1) * t + (i < steps ? (Math.random() - 0.5) * 48 : 0);
         segments.push({ x1: cx, y1: cy, x2: nx, y2: ny });
         cx = nx;
         cy = ny;
       }
-      lightnings.push({ segments, color, life: 0.32, maxLife: 0.32 });
+      lightnings.push({ segments, color, life: 0.34, maxLife: 0.34 });
+    }
+
+    // 施放目前選擇的元素魔法
+    function triggerSelectedElement(x, y, dt) {
+      if (state.charge >= 55) {
+        castMegaMeteor(x, y, state.charge);
+        state.charge = 0;
+        state.fireCooldown = 0.4 * stats.cooldownMult;
+        return { icon: '☄️', label: '過載・流星爆！', color: 'text-yellow-300' };
+      }
+
+      if (state.activeElement === 'fire') {
+        if (state.fireCooldown <= 0) {
+          castFireball(x, y);
+          state.fireCooldown = 0.27 * stats.cooldownMult;
+        }
+        return { icon: '🔥', label: '烈焰火球連發', color: 'text-orange-400' };
+      }
+      if (state.activeElement === 'ice') {
+        state.beamActive = true;
+        applyBeamDamage(x, y, dt);
+        return { icon: '❄️', label: '極寒冰霜射線', color: 'text-cyan-300' };
+      }
+      if (state.activeElement === 'lightning') {
+        if (state.lightningCooldown <= 0) {
+          castChainLightning(x, y);
+          state.lightningCooldown = 0.46 * stats.cooldownMult;
+        }
+        return { icon: '⚡', label: '九霄破盾天雷', color: 'text-indigo-300' };
+      }
+      if (state.activeElement === 'blackhole') {
+        if (state.blackholeCooldown <= 0) {
+          castBlackhole(x, y);
+          state.blackholeCooldown = 2.4 * stats.cooldownMult;
+        }
+        return { icon: '🌌', label: '深淵重力奇點', color: 'text-fuchsia-300' };
+      }
+      return { icon: '✨', label: '施法中', color: 'text-purple-300' };
     }
 
     // ---------------------------------------------------------------------------
-    // 9. 主更新迴圈 (Update)
+    // 11. 主更新迴圈 (Update)
     // ---------------------------------------------------------------------------
     function update(dt) {
       if (!state.running || state.pausedForUpgrade) return;
 
+      // 命中頓幀 (Hitstop)：畫面短暫定格以強化打擊爆發感
+      if (state.hitstop > 0) {
+        state.hitstop -= dt;
+        state.screenShake = Math.max(0, state.screenShake - dt * 20);
+        return;
+      }
+
       state.fireCooldown = Math.max(0, state.fireCooldown - dt);
       state.lightningCooldown = Math.max(0, state.lightningCooldown - dt);
       state.blackholeCooldown = Math.max(0, state.blackholeCooldown - dt);
+      state.slashCooldown = Math.max(0, state.slashCooldown - dt);
       state.ultCooldown = Math.max(0, state.ultCooldown - dt);
-      state.screenShake = Math.max(0, state.screenShake - dt * 45);
+      state.screenShake = Math.max(0, state.screenShake - dt * 48);
       state.damageFlash = Math.max(0, state.damageFlash - dt * 2.2);
+      state.whiteFlash = Math.max(0, state.whiteFlash - dt * 3.8);
       state.ultFlash = Math.max(0, state.ultFlash - dt * 2.4);
       state.waveBannerTimer = Math.max(0, state.waveBannerTimer - dt);
 
@@ -1526,127 +1910,105 @@
 
       state.shieldActive = false;
       state.beamActive = false;
-      let badge = { icon: '✨', label: '待機中', color: 'text-slate-300' };
+      let badge = { icon: '✨', label: '舉手或觸控施法', color: 'text-slate-300' };
+      let hasActiveCasting = false;
 
+      // 1. 優先檢查護盾按鈕 / 空白鍵
+      if (keys.space || uiHoldShield) {
+        state.shieldActive = true;
+        state.mana = Math.min(state.maxMana, state.mana + dt * 18);
+        state.charge = Math.min(100, state.charge + dt * stats.chargeSpeed);
+        badge = { icon: '🛡️', label: `聖光護盾・蓄力 ${Math.floor(state.charge)}%`, color: 'text-amber-300' };
+        hasActiveCasting = true;
+      }
+
+      // 2. AR 模式手勢處理（超穩 3 動作：張掌 / 握拳 / 快速揮動）
       if (state.mode === 'ar') {
         triggerHandDetection();
 
-        const openHands = detectedHands.filter(h => h.gesture === 'palm');
-        if (openHands.length >= 2 && state.mana >= state.maxMana) {
+        if (detectedHands.length >= 2 && detectedHands.every(h => h.gesture === 'palm') && state.mana >= state.maxMana) {
           castUltimate();
           badge = { icon: '🙌', label: '星辰隕落！', color: 'text-amber-300' };
+          hasActiveCasting = true;
+        } else if (detectedHands.length > 0 && !state.shieldActive) {
+          const primary = detectedHands[0];
+
+          // 簡易防抖平滑，避免單幀誤跳
+          if (primary.gesture === handGestureSmooth) {
+            gestureHoldFrames++;
+          } else {
+            gestureHoldFrames = 0;
+            handGestureSmooth = primary.gesture;
+          }
+
+          // 偵測快速揮手（速度門檻，觸發奧術斬擊與彈反！）
+          if (prevHandPos) {
+            const moveDist = Math.hypot(primary.palmPos.x - prevHandPos.x, primary.palmPos.y - prevHandPos.y);
+            const speedPx = moveDist / Math.max(0.016, dt);
+            if (speedPx > Math.max(1050, state.width * 1.45) && moveDist > 55) {
+              castArcaneSlash(prevHandPos.x, prevHandPos.y, primary.palmPos.x, primary.palmPos.y);
+              badge = { icon: '⚔️', label: '奧術斬擊！', color: 'text-yellow-300' };
+            }
+          }
+          prevHandPos = { x: primary.palmPos.x, y: primary.palmPos.y };
+
+          if (primary.gesture === 'fist') {
+            state.shieldActive = true;
+            state.mana = Math.min(state.maxMana, state.mana + dt * 18);
+            state.charge = Math.min(100, state.charge + dt * stats.chargeSpeed);
+            badge = { icon: '✊', label: `握拳護盾・蓄力 ${Math.floor(state.charge)}%`, color: 'text-amber-300' };
+            hasActiveCasting = true;
+          } else if (primary.gesture === 'palm') {
+            badge = triggerSelectedElement(primary.palmPos.x, primary.palmPos.y, dt);
+            hasActiveCasting = true;
+          }
         } else {
-          for (const hand of detectedHands) {
-            if (hand.gesture === 'fist') {
-              state.shieldActive = true;
-              state.mana = Math.min(state.maxMana, state.mana + dt * 16);
-              state.charge = Math.min(100, state.charge + dt * stats.chargeSpeed);
-              badge = { icon: '✊', label: `聖光護盾・蓄力 ${Math.floor(state.charge)}%`, color: 'text-amber-300' };
-            } else if (hand.gesture === 'palm') {
-              if (state.charge >= 55) {
-                castMegaMeteor(hand.palmPos.x, hand.palmPos.y, state.charge);
-                state.charge = 0;
-                state.fireCooldown = 0.42 * stats.cooldownMult;
-                badge = { icon: '☄️', label: '熾焰流星爆！', color: 'text-yellow-300' };
-              } else {
-                badge = { icon: '🖐️', label: '烈焰火球連發', color: 'text-orange-400' };
-                if (state.fireCooldown <= 0) {
-                  castFireball(hand.palmPos.x, hand.palmPos.y);
-                  state.fireCooldown = 0.28 * stats.cooldownMult;
-                }
-              }
-            } else if (hand.gesture === 'point') {
-              state.beamActive = true;
-              badge = { icon: '☝️', label: '極寒冰霜射線', color: 'text-cyan-300' };
-              applyBeamDamage(hand.indexTip.x, hand.indexTip.y, dt);
-            } else if (hand.gesture === 'peace') {
-              badge = { icon: '✌️', label: '連鎖天雷術', color: 'text-indigo-300' };
-              if (state.lightningCooldown <= 0) {
-                castChainLightning(hand.indexTip.x, hand.indexTip.y);
-                state.lightningCooldown = 0.52 * stats.cooldownMult;
-              }
-            } else if (hand.gesture === 'rock') {
-              badge = { icon: '🤘', label: '星界重力黑洞', color: 'text-fuchsia-300' };
-              if (state.blackholeCooldown <= 0) {
-                castBlackhole(hand.palmPos.x, hand.palmPos.y);
-                state.blackholeCooldown = 2.6 * stats.cooldownMult;
-              }
-            }
-          }
-        }
-      } else {
-        // 免鏡頭測試模式
-        if (keys.space) {
-          state.shieldActive = true;
-          state.mana = Math.min(state.maxMana, state.mana + dt * 18);
-          state.charge = Math.min(100, state.charge + dt * stats.chargeSpeed);
-          badge = { icon: '✊', label: `聖光護盾・蓄力 ${Math.floor(state.charge)}%`, color: 'text-amber-300' };
-        } else if (pointer.down) {
-          if (pointer.mode === 'fire') {
-            if (state.charge >= 55) {
-              castMegaMeteor(pointer.x, pointer.y, state.charge);
-              state.charge = 0;
-              state.fireCooldown = 0.4 * stats.cooldownMult;
-              badge = { icon: '☄️', label: '熾焰流星爆！', color: 'text-yellow-300' };
-            } else {
-              badge = { icon: '🔥', label: '烈焰火球連發', color: 'text-orange-400' };
-              if (state.fireCooldown <= 0) {
-                castFireball(pointer.x, pointer.y);
-                state.fireCooldown = 0.26 * stats.cooldownMult;
-              }
-            }
-          } else if (pointer.mode === 'beam') {
-            state.beamActive = true;
-            badge = { icon: '❄️', label: '極寒冰霜射線', color: 'text-cyan-300' };
-            applyBeamDamage(pointer.x, pointer.y, dt);
-          } else if (pointer.mode === 'lightning') {
-            badge = { icon: '⚡', label: '連鎖天雷術', color: 'text-indigo-300' };
-            if (state.lightningCooldown <= 0) {
-              castChainLightning(pointer.x, pointer.y);
-              state.lightningCooldown = 0.48 * stats.cooldownMult;
-            }
-          } else if (pointer.mode === 'blackhole') {
-            badge = { icon: '🌌', label: '星界重力黑洞', color: 'text-fuchsia-300' };
-            if (state.blackholeCooldown <= 0) {
-              castBlackhole(pointer.x, pointer.y);
-              state.blackholeCooldown = 2.4 * stats.cooldownMult;
-            }
-          }
+          prevHandPos = null;
         }
       }
 
-      // 未握拳時蓄力槽緩慢衰減
+      // 3. 觸控／滑鼠（在免鏡頭模式為主要操作，在 AR 模式也可直接點按螢幕補刀！）
+      if (pointer.down && !state.shieldActive) {
+        badge = triggerSelectedElement(pointer.x, pointer.y, dt);
+        hasActiveCasting = true;
+      }
+
+      // 巨型魔法陣展開縮放動畫
+      state.circleDeploy = hasActiveCasting
+        ? Math.min(1, state.circleDeploy + dt * 6.5)
+        : Math.max(0, state.circleDeploy - dt * 4.5);
+
       if (!state.shieldActive && state.charge > 0) {
-        state.charge = Math.max(0, state.charge - dt * 14);
+        state.charge = Math.max(0, state.charge - dt * 12);
       }
 
       sfx.updateBeam(state.beamActive);
       setGestureBadge(badge.icon, badge.label, badge.color);
 
       // 波次怪物生成
-      const maxConcurrent = Math.min(7, 3 + Math.floor(state.wave * 0.35));
+      const maxConcurrent = Math.min(6, 3 + Math.floor(state.wave * 0.3));
       if (state.waveQueue.length > 0) {
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0 && (monsters.length + portals.length) < maxConcurrent) {
           const nextType = state.waveQueue.shift();
           spawnPortalForType(nextType);
-          state.spawnTimer = Math.max(0.7, 2.0 - state.wave * 0.06);
+          state.spawnTimer = Math.max(0.75, 2.0 - state.wave * 0.055);
         }
       }
 
       // 更新傳送門
       for (let i = portals.length - 1; i >= 0; i--) {
         const p = portals[i];
-        p.angle += dt * 4.5;
+        p.angle += dt * 4.8;
         p.life -= dt;
         if (p.life > 0.35) {
-          p.radius = Math.min(p.maxRadius, p.radius + dt * 160);
+          p.radius = Math.min(p.maxRadius, p.radius + dt * 175);
         } else {
           if (!p.spawned) {
             spawnMonster(p.x, p.y, p.type);
             p.spawned = true;
           }
-          p.radius = Math.max(0, p.radius - dt * 180);
+          p.radius = Math.max(0, p.radius - dt * 195);
         }
         if (p.life <= 0) portals.splice(i, 1);
       }
@@ -1655,35 +2017,34 @@
       for (let i = blackholes.length - 1; i >= 0; i--) {
         const bh = blackholes[i];
         bh.life -= dt;
-        bh.angle += dt * 6;
+        bh.angle += dt * 6.5;
         for (const m of monsters) {
           const dx = bh.x - m.x;
           const dy = bh.y - m.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < bh.radius * 1.45 && dist > 6) {
-            const pull = (m.isBoss ? 70 : 230) * dt;
+          if (dist < bh.radius * 1.5 && dist > 6) {
+            const pull = (m.isBoss ? 75 : 260) * dt;
             m.x += (dx / dist) * pull;
             m.y += (dy / dist) * pull;
-            if (dist < bh.radius * 0.85) {
+            if (dist < bh.radius * 0.88) {
               m.hp -= stats.blackholeDamage * dt;
               m.hitFlash = 0.06;
-              if (Math.random() < 0.2) spawnParticles(m.x, m.y, '#e879f9', 2, 70);
-              if (m.hp <= 0) damageMonster(m, 1, 0, '#e879f9');
+              if (Math.random() < 0.25) spawnParticles(m.x, m.y, '#e879f9', 2, 80);
+              if (m.hp <= 0) damageMonster(m, 1, 0, '#e879f9', 'blackhole');
             }
           }
         }
-        // 吞噬敵方能量球
         for (let j = enemyOrbs.length - 1; j >= 0; j--) {
           const orb = enemyOrbs[j];
-          if (Math.hypot(bh.x - orb.x, bh.y - orb.y) < bh.radius) {
-            spawnParticles(orb.x, orb.y, '#c084fc', 8, 120);
+          if (!orb.reflected && Math.hypot(bh.x - orb.x, bh.y - orb.y) < bh.radius) {
+            spawnParticles(orb.x, orb.y, '#c084fc', 8, 130);
             enemyOrbs.splice(j, 1);
           }
         }
         if (bh.life <= 0) blackholes.splice(i, 1);
       }
 
-      // 更新怪物
+      // 更新怪物行為
       for (let i = monsters.length - 1; i >= 0; i--) {
         const m = monsters[i];
         if (m.hp <= 0) {
@@ -1691,79 +2052,167 @@
           continue;
         }
         m.hitFlash = Math.max(0, m.hitFlash - dt);
+        m.squash = Math.max(0, m.squash - dt * 2.5);
         m.slowTimer = Math.max(0, m.slowTimer - dt);
+
+        // 暈眩狀態停止動作
+        if (m.stunTimer > 0) {
+          m.stunTimer -= dt;
+          continue;
+        }
+
         const speedMult = m.slowTimer > 0 ? stats.beamSlow : 1;
+
+        // ⚡ 閃現刺客（Wisp）紅線預警機制
+        if (m.type === 'wisp') {
+          if (m.blinkWarnTimer > 0) {
+            m.blinkWarnTimer -= dt;
+            if (m.blinkWarnTimer <= 0) {
+              // 預警結束：瞬移突襲！
+              spawnParticles(m.x, m.y, '#34d399', 18, 220);
+              m.x = state.width * (0.25 + Math.random() * 0.5);
+              m.y = state.height * (0.28 + Math.random() * 0.35);
+              m.z = Math.min(0.95, m.z + 0.32);
+              damagePlayer(m.dmg);
+              m.z = 0.42;
+              m.blinkCooldown = 3.5;
+            }
+            continue;
+          } else {
+            m.blinkCooldown -= dt * speedMult;
+            if (m.blinkCooldown <= 0 && m.z > 0.35) {
+              m.blinkWarnTimer = 1.75; // 1.75 秒紅線預警，玩家打中可打斷！
+              addFloatingText(m.x, m.y - 35, '⚠️ 閃現鎖定！快攻擊！', '#fb7185', 20);
+            }
+          }
+        }
 
         m.z += m.speed * speedMult * dt;
         m.x += m.vx * speedMult * dt;
         m.y += m.vy * speedMult * dt;
 
-        const pad = m.isBoss ? 110 : 58;
+        const pad = m.isBoss ? 115 : 58;
         if (m.x < pad || m.x > state.width - pad) m.vx *= -1;
-        if (m.y < pad + 50 || m.y > state.height - pad - 50) m.vy *= -1;
+        if (m.y < pad + 55 || m.y > state.height - pad - 70) m.vy *= -1;
 
-        // 遠程攻擊與 Boss 彈幕
-        if ((m.type === 'eye' || m.type === 'wisp' || m.isBoss) && m.z > 0.35) {
+        // 遠程攻擊與金色彈反法球
+        if ((m.type === 'eye' || m.isBoss) && m.z > 0.34) {
           m.shootTimer -= dt * speedMult;
           if (m.shootTimer <= 0) {
             if (m.type === 'boss10') {
-              m.shootTimer = m.hp < m.maxHp * 0.5 ? 1.5 : 2.2;
+              m.shootTimer = m.hp < m.maxHp * 0.5 ? 1.65 : 2.25;
+              // 中間一顆為「金色可彈反大法球」，左右為紫球
               for (let k = -1; k <= 1; k++) {
                 enemyOrbs.push({
-                  x: m.x + k * 70, y: m.y + Math.abs(k) * 20, z: m.z,
-                  speed: 0.44, color: '#e879f9', dmg: 12
+                  x: m.x + k * 75, y: m.y + Math.abs(k) * 20, z: m.z,
+                  speed: k === 0 ? 0.36 : 0.44,
+                  color: k === 0 ? '#fde047' : '#e879f9',
+                  isParryOrb: k === 0,
+                  caster: m,
+                  reflected: false,
+                  dmg: k === 0 ? 18 : 12
                 });
               }
             } else if (m.type === 'boss20') {
-              m.shootTimer = m.hp < m.maxHp * 0.5 ? 1.35 : 1.9;
+              m.shootTimer = m.hp < m.maxHp * 0.5 ? 1.5 : 2.0;
               for (let k = -2; k <= 2; k++) {
+                const isGold = k === 0;
                 enemyOrbs.push({
-                  x: m.x + k * 55, y: m.y + 15, z: m.z,
-                  speed: 0.46, color: '#f97316', dmg: 14
+                  x: m.x + k * 56, y: m.y + 15, z: m.z,
+                  speed: isGold ? 0.36 : 0.46,
+                  color: isGold ? '#fde047' : '#f97316',
+                  isParryOrb: isGold,
+                  caster: m,
+                  reflected: false,
+                  dmg: isGold ? 22 : 14
                 });
               }
             } else {
-              m.shootTimer = 2.4 + Math.random();
+              // 魔導眼：45% 機率發射金色彈反法球，讓玩家體驗彈反爽感！
+              const isGold = Math.random() < 0.45;
+              m.shootTimer = 2.5 + Math.random();
               enemyOrbs.push({
                 x: m.x, y: m.y, z: m.z,
-                speed: 0.42, color: m.type === 'wisp' ? '#34d399' : '#e879f9', dmg: 10
+                speed: isGold ? 0.35 : 0.42,
+                color: isGold ? '#fde047' : '#e879f9',
+                isParryOrb: isGold,
+                caster: m,
+                reflected: false,
+                dmg: 12
               });
             }
           }
         }
 
-        // 近身衝撞攻擊
         if (m.z >= 1.0) {
           damagePlayer(m.dmg);
-          m.z = m.isBoss ? 0.58 : 0.45;
+          m.z = m.isBoss ? 0.58 : 0.46;
         }
       }
 
-      // 更新敵方能量球
+      // 更新敵方與反彈法球
       for (let i = enemyOrbs.length - 1; i >= 0; i--) {
         const orb = enemyOrbs[i];
         orb.z += orb.speed * dt;
+
+        // 若已被玩家彈反，追蹤砸回原本施法者或最近怪物！
+        if (orb.reflected) {
+          const target = (orb.caster && orb.caster.hp > 0) ? orb.caster : monsters[0];
+          if (target) {
+            orb.x += (target.x - orb.x) * Math.min(1, dt * 11);
+            orb.y += (target.y - orb.y) * Math.min(1, dt * 11);
+            if (orb.z <= target.z + 0.08 || Math.hypot(orb.x - target.x, orb.y - target.y) < 42) {
+              const parryDmg = target.isBoss ? 220 : 160;
+              target.stunTimer = 2.6;
+              addShockwave(target.x, target.y, '#fde047', 190);
+              spawnParticles(target.x, target.y, '#fde047', 32, 300);
+              addFloatingText(target.x, target.y - 50, '💥 彈反重創・暈眩！', '#fde047', 26);
+              damageMonster(target, parryDmg, 0.3, '#fde047', 'lightning');
+              state.hitstop = 0.05;
+              state.screenShake = 18;
+              sfx.playExplosion(true);
+              haptic([45, 30, 90]);
+              enemyOrbs.splice(i, 1);
+              continue;
+            }
+          }
+          if (orb.z <= 0.1) enemyOrbs.splice(i, 1);
+          continue;
+        }
+
+        // 未彈反的法球逼近玩家：若剛好開著聖光護盾且是金色球，自動觸發護盾彈反！
+        if (orb.z >= 0.88 && state.shieldActive && orb.isParryOrb) {
+          orb.reflected = true;
+          orb.speed = -1.65;
+          state.hitstop = 0.05;
+          state.whiteFlash = 0.4;
+          sfx.playSlash(true);
+          haptic([35, 25, 80]);
+          addShockwave(orb.x, orb.y, '#38bdf8', 150);
+          addFloatingText(orb.x, orb.y - 30, '🛡️ 護盾反彈！', '#38bdf8', 26);
+          continue;
+        }
+
         if (orb.z >= 1.0) {
           damagePlayer(orb.dmg || 10);
           enemyOrbs.splice(i, 1);
         }
       }
 
-      // 更新火球 / 熾焰流星爆
+      // 更新火球與流星爆
       for (let i = fireballs.length - 1; i >= 0; i--) {
         const f = fireballs[i];
         f.x += f.vx * dt;
         f.y += f.vy * dt;
         f.life -= dt;
 
-        // 華麗尾焰粒子
         if (Math.random() < (f.isMega ? 0.95 : 0.65)) {
           particles.push({
             x: f.x + (Math.random() - 0.5) * f.radius * 0.6,
             y: f.y + (Math.random() - 0.5) * f.radius * 0.6,
-            vx: (Math.random() - 0.5) * 60,
-            vy: (Math.random() - 0.5) * 60,
-            r: Math.random() * (f.isMega ? 9 : 5) + 2,
+            vx: (Math.random() - 0.5) * 65,
+            vy: (Math.random() - 0.5) * 65,
+            r: Math.random() * (f.isMega ? 10 : 5) + 2,
             color: Math.random() < 0.4 ? '#fde047' : '#f97316',
             life: 0.28, maxLife: 0.28
           });
@@ -1771,21 +2220,24 @@
 
         let hit = false;
         for (const m of monsters) {
-          const hitR = m.baseSize * m.z + f.radius + 10;
+          const hitR = m.baseSize * m.z + f.radius + 12;
           if (Math.hypot(f.x - m.x, f.y - m.y) < hitR) {
             if (f.isMega) {
-              // 大範圍爆炸傷害
+              state.hitstop = 0.05;
+              state.whiteFlash = 0.35;
+              state.screenShake = 22;
+              sfx.playExplosion(true);
+              haptic([55, 35, 100]);
               addShockwave(f.x, f.y, '#fb923c', f.blastRadius);
               addShockwave(f.x, f.y, '#fde047', f.blastRadius * 0.65);
-              spawnParticles(f.x, f.y, '#f97316', 36, 320);
-              state.screenShake = 15;
+              spawnParticles(f.x, f.y, '#f97316', 44, 360);
               for (const other of monsters) {
                 if (Math.hypot(f.x - other.x, f.y - other.y) <= f.blastRadius + other.baseSize * other.z) {
-                  damageMonster(other, f.damage, 0.28, '#fde047');
+                  damageMonster(other, f.damage, 0.32, '#fde047', 'fire');
                 }
               }
             } else {
-              damageMonster(m, f.damage, 0.13, '#fb923c');
+              damageMonster(m, f.damage, 0.14, '#fb923c', 'fire');
             }
             hit = true;
             break;
@@ -1795,7 +2247,7 @@
         if (!hit) {
           for (let j = enemyOrbs.length - 1; j >= 0; j--) {
             const orb = enemyOrbs[j];
-            if (Math.hypot(f.x - orb.x, f.y - orb.y) < 30 * orb.z + f.radius) {
+            if (!orb.reflected && !orb.isParryOrb && Math.hypot(f.x - orb.x, f.y - orb.y) < 32 * orb.z + f.radius) {
               spawnParticles(orb.x, orb.y, '#c084fc', 12, 160);
               enemyOrbs.splice(j, 1);
               if (!f.isMega) { hit = true; break; }
@@ -1806,7 +2258,11 @@
         if (hit || f.life <= 0) fireballs.splice(i, 1);
       }
 
-      // 更新粒子、衝擊波、浮動文字、閃電
+      // 更新粒子、斬擊、衝擊波、浮動文字、閃電
+      for (let i = slashes.length - 1; i >= 0; i--) {
+        slashes[i].life -= dt;
+        if (slashes[i].life <= 0) slashes.splice(i, 1);
+      }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx * dt;
@@ -1822,7 +2278,7 @@
       }
       for (let i = floatingTexts.length - 1; i >= 0; i--) {
         const ft = floatingTexts[i];
-        ft.y -= 48 * dt;
+        ft.y -= 50 * dt;
         ft.life -= dt;
         if (ft.life <= 0) floatingTexts.splice(i, 1);
       }
@@ -1833,39 +2289,28 @@
 
       updateHUD();
 
-      // 檢查當前波次是否完全清空
       if (state.waveQueue.length === 0 && portals.length === 0 && monsters.length === 0) {
-        if (state.wave >= MAX_WAVE) {
-          endGame(true); // 20 關完全通關！
-        } else {
-          showUpgradeSelection();
-        }
+        if (state.wave >= MAX_WAVE) endGame(true);
+        else showUpgradeSelection();
       }
     }
 
     function applyBeamDamage(aimX, aimY, dt) {
       for (const m of monsters) {
-        const hitR = m.baseSize * m.z + 60;
+        const hitR = m.baseSize * m.z + 65;
         if (Math.hypot(aimX - m.x, aimY - m.y) < hitR) {
-          m.slowTimer = 0.7;
+          m.slowTimer = 0.85;
           m.hp -= stats.beamDps * dt;
-          m.z = Math.max(m.isBoss ? 0.48 : 0.18, m.z - (m.isBoss ? 0.04 : 0.18) * dt);
+          m.z = Math.max(m.isBoss ? 0.48 : 0.18, m.z - (m.isBoss ? 0.04 : 0.2) * dt);
           m.hitFlash = 0.08;
-          if (Math.random() < 0.4) spawnParticles(m.x, m.y, '#67e8f9', 3, 110);
-          if (m.hp <= 0) damageMonster(m, 1, 0, '#38bdf8');
-        }
-      }
-      for (let j = enemyOrbs.length - 1; j >= 0; j--) {
-        const orb = enemyOrbs[j];
-        if (Math.hypot(aimX - orb.x, aimY - orb.y) < 58) {
-          spawnParticles(orb.x, orb.y, '#67e8f9', 10, 140);
-          enemyOrbs.splice(j, 1);
+          if (Math.random() < 0.45) spawnParticles(m.x, m.y, '#67e8f9', 3, 120);
+          if (m.hp <= 0) damageMonster(m, 1, 0, '#38bdf8', 'ice');
         }
       }
     }
 
     // ---------------------------------------------------------------------------
-    // 10. 華麗渲染引擎 (Render)
+    // 12. 巨型 3D 透視魔法陣與華麗渲染引擎 (Render)
     // ---------------------------------------------------------------------------
     function drawBackground(time) {
       if (state.mode === 'ar' && video.readyState >= 2) {
@@ -1884,13 +2329,11 @@
           ctx.scale(-1, 1);
           ctx.drawImage(video, state.width - dx - dw, dy, dw, dh);
         } else {
-          // 後鏡頭不鏡像
           ctx.drawImage(video, dx, dy, dw, dh);
         }
         ctx.restore();
 
-        // 輕微暗角壓暗，讓發光魔法特效更炫目
-        ctx.fillStyle = 'rgba(6, 8, 20, 0.22)';
+        ctx.fillStyle = 'rgba(5, 7, 18, 0.24)';
         ctx.fillRect(0, 0, state.width, state.height);
       } else {
         const grad = ctx.createRadialGradient(
@@ -1898,8 +2341,8 @@
           state.width / 2, state.height / 2, Math.max(state.width, state.height) * 0.85
         );
         grad.addColorStop(0, '#1e1038');
-        grad.addColorStop(0.55, '#0b0a1f');
-        grad.addColorStop(1, '#03030a');
+        grad.addColorStop(0.55, '#0a091d');
+        grad.addColorStop(1, '#020208');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, state.width, state.height);
 
@@ -1913,36 +2356,69 @@
       }
     }
 
-    // 華麗多層次符文魔法陣
-    function drawMagicCircle(x, y, radius, color, time, chargePct = 0) {
+    // 🌟 巨型 3D 透視多層次奧術魔法陣
+    function drawGiantMagicCircle(x, y, baseRadius, color, time, chargePct = 0, deployScale = 1) {
+      const r = baseRadius * Math.max(0.2, deployScale);
       ctx.save();
       ctx.translate(x, y);
+
+      // 3D 透視傾斜感：根據位置微幅傾斜，像浮在半空的立體法陣
+      const tiltX = ((x / state.width) - 0.5) * 0.35;
+      ctx.rotate(tiltX);
+      ctx.scale(1, 0.78);
+
+      // 中心柔光底盤
+      const bgGlow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
+      bgGlow.addColorStop(0, 'rgba(255,255,255,0.22)');
+      bgGlow.addColorStop(0.45, color + '33');
+      bgGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bgGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.strokeStyle = color;
       ctx.shadowColor = color;
-      ctx.shadowBlur = 22;
+      ctx.shadowBlur = 28;
 
-      // 外環 + 虛線符文環
+      // 第一層：順時針外符文雙環
       ctx.save();
-      ctx.rotate(time * 0.0022);
-      ctx.lineWidth = 2.5;
+      ctx.rotate(time * 0.0018);
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.setLineDash([6, 8]);
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, radius * 0.86, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.91, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.setLineDash([]);
 
-      // 六芒星
+      // 12 方位奧術刻度符文
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r * 0.91, Math.sin(a) * r * 0.91);
+        ctx.lineTo(Math.cos(a) * r * 1.03, Math.sin(a) * r * 1.03);
+        ctx.stroke();
+
+        // 節點星芒
+        if (i % 2 === 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * r * 0.955, Math.sin(a) * r * 0.955, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 六芒星幾何陣
+      ctx.lineWidth = 2.4;
       for (let k = 0; k < 2; k++) {
         ctx.beginPath();
         for (let i = 0; i < 3; i++) {
           const a = (i * 2 * Math.PI) / 3 + (k * Math.PI) / 3;
-          const px = Math.cos(a) * radius * 0.94;
-          const py = Math.sin(a) * radius * 0.94;
+          const px = Math.cos(a) * r * 0.88;
+          const py = Math.sin(a) * r * 0.88;
           if (i === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
@@ -1951,25 +2427,41 @@
       }
       ctx.restore();
 
-      // 逆向旋轉內環四角星
+      // 第二層：逆時針內環＋雙重正方形（八芒星）
       ctx.save();
-      ctx.rotate(-time * 0.0035);
-      ctx.lineWidth = 1.8;
+      ctx.rotate(-time * 0.003);
+      ctx.setLineDash([10, 7]);
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2 + (k * Math.PI) / 4;
+          const px = Math.cos(a) * r * 0.56;
+          const py = Math.sin(a) * r * 0.56;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
       ctx.restore();
 
-      // 若正在蓄力，繪製充能光弧與中心火球核
+      // 蓄力過載能量環與熾熱星核
       if (chargePct > 0) {
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 6.5;
         ctx.strokeStyle = '#fde047';
+        ctx.shadowColor = '#fde047';
         ctx.beginPath();
-        ctx.arc(0, 0, radius * 1.12, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * chargePct) / 100);
+        ctx.arc(0, 0, r * 1.09, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * chargePct) / 100);
         ctx.stroke();
 
-        const coreR = (radius * 0.45 * chargePct) / 100;
-        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(4, coreR));
+        const coreR = (r * 0.42 * chargePct) / 100;
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(6, coreR));
         g.addColorStop(0, '#ffffff');
         g.addColorStop(0.5, '#fde047');
         g.addColorStop(1, 'rgba(249, 115, 22, 0)');
@@ -1978,145 +2470,143 @@
         ctx.arc(0, 0, coreR, 0, Math.PI * 2);
         ctx.fill();
       }
+
       ctx.restore();
     }
 
-    // 繪製六角聖光護盾 + 蓄力核心
     function drawShield(x, y, radius, time) {
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(time * 0.0012);
+      ctx.rotate(time * 0.0014);
       ctx.strokeStyle = '#38bdf8';
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.lineWidth = 3.5;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      ctx.lineWidth = 4.5;
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 24;
+      ctx.shadowBlur = 30;
 
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
-        const px = Math.cos(a) * radius;
-        const py = Math.sin(a) * radius;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+        if (i === 0) ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+        else ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
       }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
-      // 同時顯示蓄力法環
-      drawMagicCircle(x, y, radius * 0.72, '#facc15', -time, state.charge);
+      drawGiantMagicCircle(x, y, radius * 0.88, '#facc15', -time * 1.2, state.charge, 1);
     }
 
-    // 繪製雙層冰霜射線
     function drawArcaneBeam(aimX, aimY, time) {
-      drawMagicCircle(aimX, aimY, 48, '#38bdf8', -time * 1.6);
+      drawGiantMagicCircle(aimX, aimY, 92, '#38bdf8', -time * 1.6, 0, state.circleDeploy);
 
       const grad = ctx.createLinearGradient(state.width / 2, state.height, aimX, aimY);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
-      grad.addColorStop(0.5, 'rgba(103, 232, 249, 0.85)');
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+      grad.addColorStop(0.5, 'rgba(103, 232, 249, 0.9)');
       grad.addColorStop(1, '#ffffff');
 
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 14 + Math.sin(time * 0.035) * 4;
+      ctx.lineWidth = 18 + Math.sin(time * 0.04) * 5;
       ctx.lineCap = 'round';
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 26;
+      ctx.shadowBlur = 32;
       ctx.beginPath();
       ctx.moveTo(state.width / 2, state.height);
       ctx.lineTo(aimX, aimY);
       ctx.stroke();
 
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.stroke();
     }
 
-    // 繪製星界重力黑洞
     function drawBlackhole(bh, time) {
       ctx.save();
       ctx.translate(bh.x, bh.y);
-      const alpha = Math.min(1, bh.life / 0.5);
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = Math.min(1, bh.life / 0.5);
 
-      // 外圍吸積盤
       const grad = ctx.createRadialGradient(0, 0, 14, 0, 0, bh.radius);
       grad.addColorStop(0, '#000000');
       grad.addColorStop(0.28, '#4c1d95');
-      grad.addColorStop(0.58, 'rgba(192, 38, 211, 0.65)');
+      grad.addColorStop(0.58, 'rgba(192, 38, 211, 0.72)');
       grad.addColorStop(1, 'rgba(192, 38, 211, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(0, 0, bh.radius, 0, Math.PI * 2);
       ctx.fill();
 
-      // 旋轉星雲旋臂
       ctx.rotate(bh.angle);
       ctx.strokeStyle = '#f0abfc';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       ctx.shadowColor = '#e879f9';
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 22;
       for (let i = 0; i < 4; i++) {
         ctx.rotate(Math.PI / 2);
         ctx.beginPath();
-        ctx.arc(bh.radius * 0.25, 0, bh.radius * 0.55, 0, Math.PI * 0.8);
+        ctx.arc(bh.radius * 0.25, 0, bh.radius * 0.56, 0, Math.PI * 0.85);
         ctx.stroke();
       }
 
-      // 事件視界黑核
       ctx.fillStyle = '#030308';
       ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
 
-    // ---------------------------------------------------------------------------
-    // 11. 精緻化 5 種怪物 + 2 大 Boss 向量美術繪製
-    // ---------------------------------------------------------------------------
+    // 繪製怪物（含受擊變形、暈眩星星、護盾罩、閃現刺客紅線預警）
     function drawMonster(m, time) {
       const size = m.baseSize * m.z;
       const bob = Math.sin(time * 0.005 + m.bobOffset) * (m.isBoss ? 12 : 8) * m.z;
       const x = m.x;
       const y = m.y + bob;
 
+      // 閃現刺客紅線預警
+      if (m.blinkWarnTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(244, 63, 94, ${0.5 + 0.5 * Math.sin(time * 0.04)})`;
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(state.width / 2, state.height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(x, y, size * 1.45 * (m.blinkWarnTimer / 1.75), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(x, y);
+
+      // 受擊擠壓變形 (Squash & Stretch)
+      if (m.squash > 0) {
+        ctx.scale(1 + m.squash * 0.45, 1 - m.squash * 0.32);
+      }
 
       const isHit = m.hitFlash > 0;
       const isSlow = m.slowTimer > 0;
 
-      if (m.type === 'slime') {
-        // 暗影結晶史萊姆：外層果凍 + 內部核心 + 尖耳結晶
+      if (m.type === 'slime' || m.type === 'miniSlime') {
         const bodyGrad = ctx.createRadialGradient(-size * 0.2, -size * 0.3, size * 0.1, 0, 0, size);
-        bodyGrad.addColorStop(0, isHit ? '#fff' : (isSlow ? '#a5f3fc' : '#d8b4fe'));
-        bodyGrad.addColorStop(0.55, isHit ? '#f8fafc' : (isSlow ? '#0284c7' : '#7e22ce'));
+        bodyGrad.addColorStop(0, isHit ? '#fff' : (isSlow ? '#a5f3fc' : '#e9d5ff'));
+        bodyGrad.addColorStop(0.55, isHit ? '#f8fafc' : (isSlow ? '#0284c7' : '#9333ea'));
         bodyGrad.addColorStop(1, isHit ? '#e2e8f0' : '#3b0764');
 
         ctx.fillStyle = bodyGrad;
         ctx.shadowColor = isSlow ? '#38bdf8' : '#a855f7';
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = 22;
         ctx.beginPath();
         ctx.moveTo(-size * 0.9, size * 0.35);
         ctx.quadraticCurveTo(-size * 0.95, -size * 0.75, 0, -size * 0.92);
         ctx.quadraticCurveTo(size * 0.95, -size * 0.75, size * 0.9, size * 0.35);
         ctx.quadraticCurveTo(0, size * 0.65, -size * 0.9, size * 0.35);
-        ctx.fill();
-
-        // 內部發光魔法核
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
-        ctx.beginPath();
-        ctx.arc(0, 0, size * 0.3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 高光與憤怒魔眼
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.beginPath();
-        ctx.ellipse(-size * 0.35, -size * 0.48, size * 0.22, size * 0.1, -0.5, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#fde047';
@@ -2126,7 +2616,6 @@
         ctx.fill();
 
       } else if (m.type === 'eye') {
-        // 深淵魔導眼：金色符文外環 + 擺動觸手 + 血絲眼球
         ctx.save();
         ctx.rotate(time * 0.003);
         ctx.strokeStyle = isSlow ? '#38bdf8' : '#facc15';
@@ -2138,76 +2627,50 @@
         ctx.setLineDash([]);
         ctx.restore();
 
-        // 底部擺動觸手
-        ctx.strokeStyle = isSlow ? '#0284c7' : '#9333ea';
-        ctx.lineWidth = 4 * m.z;
-        for (let t = -1; t <= 1; t++) {
-          ctx.beginPath();
-          ctx.moveTo(t * size * 0.3, size * 0.55);
-          ctx.quadraticCurveTo(
-            t * size * 0.45 + Math.sin(time * 0.01 + t) * 14,
-            size * 1.0,
-            t * size * 0.2,
-            size * 1.25
-          );
-          ctx.stroke();
-        }
-
-        // 鞏膜、虹膜與豎瞳
         ctx.fillStyle = isHit ? '#fff' : '#f8fafc';
         ctx.shadowColor = '#e879f9';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 20;
         ctx.beginPath();
-        ctx.arc(0, 0, size * 0.72, 0, Math.PI * 2);
+        ctx.arc(0, 0, size * 0.74, 0, Math.PI * 2);
         ctx.fill();
 
-        const iris = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, size * 0.44);
+        const iris = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, size * 0.45);
         iris.addColorStop(0, '#f0abfc');
         iris.addColorStop(1, isSlow ? '#0284c7' : '#7e22ce');
         ctx.fillStyle = iris;
         ctx.beginPath();
-        ctx.arc(0, 0, size * 0.44, 0, Math.PI * 2);
+        ctx.arc(0, 0, size * 0.45, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#09090b';
         ctx.beginPath();
-        ctx.ellipse(0, 0, size * 0.11, size * 0.34, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, size * 0.12, size * 0.35, 0, 0, Math.PI * 2);
         ctx.fill();
 
       } else if (m.type === 'wisp') {
-        // 幽冥噬魂燈靈：鬼火尾焰 + 兜帽陰影 + 環繞魂火
-        const flameGrad = ctx.createRadialGradient(0, -size * 0.2, size * 0.1, 0, 0, size * 1.1);
-        flameGrad.addColorStop(0, isHit ? '#fff' : '#a7f3d0');
-        flameGrad.addColorStop(0.5, isSlow ? '#38bdf8' : '#10b981');
+        const flameGrad = ctx.createRadialGradient(0, -size * 0.2, size * 0.1, 0, 0, size * 1.15);
+        flameGrad.addColorStop(0, isHit ? '#fff' : (m.blinkWarnTimer > 0 ? '#fda4af' : '#a7f3d0'));
+        flameGrad.addColorStop(0.5, m.blinkWarnTimer > 0 ? '#e11d48' : (isSlow ? '#38bdf8' : '#10b981'));
         flameGrad.addColorStop(1, 'rgba(6, 78, 59, 0)');
         ctx.fillStyle = flameGrad;
-        ctx.shadowColor = '#34d399';
-        ctx.shadowBlur = 22;
+        ctx.shadowColor = m.blinkWarnTimer > 0 ? '#f43f5e' : '#34d399';
+        ctx.shadowBlur = 24;
         ctx.beginPath();
-        ctx.moveTo(0, -size * 1.15);
+        ctx.moveTo(0, -size * 1.18);
         ctx.quadraticCurveTo(size * 0.85, -size * 0.1, size * 0.55, size * 0.8);
         ctx.quadraticCurveTo(0, size * 0.45, -size * 0.55, size * 0.8);
-        ctx.quadraticCurveTo(-size * 0.85, -size * 0.1, 0, -size * 1.15);
-        ctx.fill();
-
-        // 兜帽內暗影與青綠雙眼
-        ctx.fillStyle = '#064e3b';
-        ctx.beginPath();
-        ctx.arc(0, -size * 0.08, size * 0.42, 0, Math.PI * 2);
+        ctx.quadraticCurveTo(-size * 0.85, -size * 0.1, 0, -size * 1.18);
         ctx.fill();
 
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.arc(-size * 0.16, -size * 0.1, size * 0.1, 0, Math.PI * 2);
-        ctx.arc(size * 0.16, -size * 0.1, size * 0.1, 0, Math.PI * 2);
+        ctx.arc(-size * 0.18, -size * 0.1, size * 0.11, 0, Math.PI * 2);
+        ctx.arc(size * 0.18, -size * 0.1, size * 0.11, 0, Math.PI * 2);
         ctx.fill();
 
       } else if (m.type === 'skull') {
-        // 煉獄骸骨騎士：燃燒雙角頭盔 + 頭骨 + 雙側浮盾
         ctx.shadowColor = '#f97316';
         ctx.shadowBlur = 24;
-
-        // 雙角
         ctx.fillStyle = isHit ? '#fff' : '#ea580c';
         [-1, 1].forEach(dir => {
           ctx.beginPath();
@@ -2218,42 +2681,28 @@
           ctx.fill();
         });
 
-        // 頭骨主體
         ctx.fillStyle = isHit ? '#fff' : (isSlow ? '#bae6fd' : '#fef3c7');
         ctx.beginPath();
         ctx.arc(0, -size * 0.15, size * 0.68, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillRect(-size * 0.38, size * 0.2, size * 0.76, size * 0.46);
 
-        // 眼窩烈焰
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
         ctx.arc(-size * 0.25, -size * 0.12, size * 0.18, 0, Math.PI * 2);
         ctx.arc(size * 0.25, -size * 0.12, size * 0.18, 0, Math.PI * 2);
         ctx.fill();
 
-        // 齒列
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 2;
-        for (let k = -2; k <= 2; k++) {
-          ctx.beginPath();
-          ctx.moveTo(k * size * 0.13, size * 0.38);
-          ctx.lineTo(k * size * 0.13, size * 0.62);
-          ctx.stroke();
-        }
-
       } else if (m.type === 'golem') {
-        // 黑曜石符文魔像：厚重多邊形岩塊 + 熔岩裂縫
         ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 20;
         ctx.fillStyle = isHit ? '#fff' : (isSlow ? '#1e3a8a' : '#1e293b');
         ctx.strokeStyle = isSlow ? '#38bdf8' : '#f59e0b';
-        ctx.lineWidth = 3 * m.z;
-
+        ctx.lineWidth = 3.5 * m.z;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const a = (i * Math.PI) / 3 - Math.PI / 6;
-          const r = i % 2 === 0 ? size * 0.92 : size * 0.78;
+          const r = i % 2 === 0 ? size * 0.94 : size * 0.8;
           if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
           else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
         }
@@ -2261,7 +2710,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // 胸口熔岩核心菱形
         ctx.fillStyle = '#fb923c';
         ctx.beginPath();
         ctx.moveTo(0, -size * 0.35);
@@ -2272,13 +2720,11 @@
         ctx.fill();
 
       } else if (m.type === 'boss10') {
-        // 【Wave 10 大 Boss】虛空萬眼支配者
         const enraged = m.hp < m.maxHp * 0.5;
-        drawMagicCircle(0, 0, size * 1.35, enraged ? '#f43f5e' : '#c084fc', time * 1.4);
+        drawGiantMagicCircle(0, 0, size * 1.4, enraged ? '#f43f5e' : '#c084fc', time * 1.3, 0, 1);
 
-        // 6 顆公轉浮游砲眼
         for (let k = 0; k < 6; k++) {
-          const a = time * 0.002 + (k * Math.PI) / 3;
+          const a = time * 0.0022 + (k * Math.PI) / 3;
           const ox = Math.cos(a) * size * 1.12;
           const oy = Math.sin(a) * size * 0.85;
           ctx.fillStyle = '#f8fafc';
@@ -2291,12 +2737,11 @@
           ctx.fill();
         }
 
-        // 巨型主眼
         ctx.shadowColor = enraged ? '#f43f5e' : '#c084fc';
-        ctx.shadowBlur = 35;
+        ctx.shadowBlur = 38;
         ctx.fillStyle = isHit ? '#fff' : '#f1f5f9';
         ctx.beginPath();
-        ctx.arc(0, 0, size * 0.75, 0, Math.PI * 2);
+        ctx.arc(0, 0, size * 0.76, 0, Math.PI * 2);
         ctx.fill();
 
         const bossIris = ctx.createRadialGradient(0, 0, size * 0.1, 0, 0, size * 0.48);
@@ -2314,25 +2759,22 @@
         ctx.fill();
 
       } else if (m.type === 'boss20') {
-        // 【Wave 20 最終 Boss】煉獄炎魔領主
         const enraged = m.hp < m.maxHp * 0.5;
-        drawMagicCircle(0, 0, size * 1.45, enraged ? '#fde047' : '#f97316', -time * 1.5);
+        drawGiantMagicCircle(0, 0, size * 1.5, enraged ? '#fde047' : '#f97316', -time * 1.4, 0, 1);
 
-        // 動態燃燒雙翼
-        const flap = Math.sin(time * 0.008) * 18;
-        ctx.fillStyle = enraged ? 'rgba(239, 68, 68, 0.85)' : 'rgba(234, 88, 12, 0.8)';
+        const flap = Math.sin(time * 0.008) * 20;
+        ctx.fillStyle = enraged ? 'rgba(239, 68, 68, 0.88)' : 'rgba(234, 88, 12, 0.82)';
         ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 32;
+        ctx.shadowBlur = 36;
         [-1, 1].forEach(dir => {
           ctx.beginPath();
           ctx.moveTo(dir * size * 0.4, 0);
-          ctx.quadraticCurveTo(dir * size * 1.4, -size * 0.9 + flap, dir * size * 1.65, -size * 0.1 + flap);
-          ctx.quadraticCurveTo(dir * size * 1.1, size * 0.55, dir * size * 0.4, size * 0.35);
+          ctx.quadraticCurveTo(dir * size * 1.42, -size * 0.92 + flap, dir * size * 1.68, -size * 0.1 + flap);
+          ctx.quadraticCurveTo(dir * size * 1.1, size * 0.56, dir * size * 0.4, size * 0.35);
           ctx.closePath();
           ctx.fill();
         });
 
-        // 魔王皇冠巨角
         ctx.fillStyle = '#facc15';
         [-1, 1].forEach(dir => {
           ctx.beginPath();
@@ -2343,7 +2785,6 @@
           ctx.fill();
         });
 
-        // 魔王黑曜頭盔與熔岩雙眼
         ctx.fillStyle = isHit ? '#fff' : '#1c1917';
         ctx.strokeStyle = '#f97316';
         ctx.lineWidth = 4;
@@ -2365,75 +2806,87 @@
         ctx.fill();
       }
 
-      // 一般怪物血條 (Boss 顯示於頂部大血條)
+      // 🛡️ 能量護盾罩視覺（用⚡破盾雷可擊碎）
+      if (m.shield > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 💫 暈眩頭頂旋轉星環
+      if (m.stunTimer > 0) {
+        ctx.fillStyle = '#fde047';
+        for (let s = 0; s < 3; s++) {
+          const sa = time * 0.008 + (s * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.arc(Math.cos(sa) * size * 0.65, -size * 0.95 + Math.sin(sa) * 8, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 一般怪物血條＋護盾條
       if (!m.isBoss) {
         const barW = size * 1.45;
         const barH = Math.max(4, 6 * m.z);
-        const hpRatio = Math.max(0, m.hp / m.maxHp);
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(-barW / 2, -size - 16, barW, barH);
-        ctx.fillStyle = m.type === 'golem' ? '#f59e0b' : '#f43f5e';
-        ctx.fillRect(-barW / 2, -size - 16, barW * hpRatio, barH);
+        ctx.fillRect(-barW / 2, -size - 18, barW, barH);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(-barW / 2, -size - 18, barW * Math.max(0, m.hp / m.maxHp), barH);
+
+        if (m.maxShield > 0 && m.shield > 0) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(-barW / 2, -size - 24, barW * (m.shield / m.maxShield), 4);
+        }
       }
 
       ctx.restore();
     }
 
-    // 繪製手部骨架與對應魔法陣
+    // 繪製手部與巨型魔法陣
     function drawHandVisuals(time) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
-      if (state.mode === 'ar') {
-        const connections = [
-          [0,1],[1,2],[2,3],[3,4],
-          [0,5],[5,6],[6,7],[7,8],
-          [5,9],[9,10],[10,11],[11,12],
-          [9,13],[13,14],[14,15],[15,16],
-          [13,17],[17,18],[18,19],[19,20],[0,17]
-        ];
+      const elemColors = {
+        fire: '#fb923c',
+        ice: '#38bdf8',
+        lightning: '#818cf8',
+        blackhole: '#e879f9'
+      };
+      const curColor = elemColors[state.activeElement] || '#fb923c';
+      const giantRadius = Math.min(state.width, state.height) * 0.22; // 巨型 2.5 倍魔法陣！
 
+      if (state.mode === 'ar' && detectedHands.length > 0) {
         for (const hand of detectedHands) {
-          const lm = hand.landmarks;
-          ctx.strokeStyle = 'rgba(192, 132, 252, 0.5)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (const [a, b] of connections) {
-            ctx.moveTo(lm[a].x, lm[a].y);
-            ctx.lineTo(lm[b].x, lm[b].y);
-          }
-          ctx.stroke();
-
+          // 僅繪製柔和發光手掌核心點，不讓雜亂骨架線條干擾美感
           ctx.fillStyle = '#f0abfc';
-          for (const pt of lm) {
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          ctx.shadowColor = '#c084fc';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(hand.palmPos.x, hand.palmPos.y, 7, 0, Math.PI * 2);
+          ctx.fill();
 
-          if (hand.gesture === 'palm') {
-            drawMagicCircle(hand.palmPos.x, hand.palmPos.y, 72, '#fb923c', time, state.charge);
-          } else if (hand.gesture === 'point') {
-            drawArcaneBeam(hand.indexTip.x, hand.indexTip.y, time);
-          } else if (hand.gesture === 'peace') {
-            drawMagicCircle(hand.indexTip.x, hand.indexTip.y, 58, '#818cf8', time * 1.8);
-          } else if (hand.gesture === 'rock') {
-            drawMagicCircle(hand.palmPos.x, hand.palmPos.y, 76, '#e879f9', -time * 1.6);
-          } else if (hand.gesture === 'fist') {
-            drawShield(hand.palmPos.x, hand.palmPos.y, 92, time);
+          if (state.shieldActive) {
+            drawShield(hand.palmPos.x, hand.palmPos.y, giantRadius * 0.95, time);
+          } else if (state.beamActive) {
+            drawArcaneBeam(hand.palmPos.x, hand.palmPos.y, time);
+          } else if (hand.gesture === 'palm') {
+            drawGiantMagicCircle(hand.palmPos.x, hand.palmPos.y, giantRadius, curColor, time, state.charge, state.circleDeploy);
           }
         }
-      } else {
-        // 免鏡頭測試游標特效
-        if (state.shieldActive) {
-          drawShield(pointer.x, pointer.y, 96, time);
-        } else if (state.beamActive) {
-          drawArcaneBeam(pointer.x, pointer.y, time);
-        } else {
-          const colorMap = { fire: '#fb923c', beam: '#38bdf8', lightning: '#818cf8', blackhole: '#e879f9' };
-          drawMagicCircle(pointer.x, pointer.y, pointer.down ? 52 : 34, colorMap[pointer.mode] || '#fb923c', time, state.charge);
-        }
+      } else if (state.shieldActive) {
+        drawShield(pointer.x, pointer.y, giantRadius * 0.95, time);
+      } else if (state.beamActive) {
+        drawArcaneBeam(pointer.x, pointer.y, time);
+      } else if (pointer.down || state.mode === 'fallback') {
+        drawGiantMagicCircle(pointer.x, pointer.y, pointer.down ? giantRadius : giantRadius * 0.55, curColor, time, state.charge, pointer.down ? state.circleDeploy : 0.7);
       }
       ctx.restore();
     }
@@ -2446,10 +2899,9 @@
 
       drawBackground(time);
 
-      // 重力黑洞
       for (const bh of blackholes) drawBlackhole(bh, time);
 
-      // 異次元傳送門
+      // 傳送門
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (const p of portals) {
@@ -2469,15 +2921,15 @@
       }
       ctx.restore();
 
-      // 怪物 (由遠到近)
       [...monsters].sort((a, b) => a.z - b.z).forEach(m => drawMonster(m, time));
 
-      // 發光投射物、衝擊波、粒子、閃電
+      // 發光投射物、劍氣斬擊、衝擊波、粒子、閃電
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
+      // 敵方與金色彈反法球
       for (const orb of enemyOrbs) {
-        const r = 19 * orb.z;
+        const r = (orb.isParryOrb ? 26 : 19) * Math.max(0.3, orb.z);
         const grad = ctx.createRadialGradient(orb.x, orb.y, 2, orb.x, orb.y, r);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.45, orb.color || '#e879f9');
@@ -2486,10 +2938,38 @@
         ctx.beginPath();
         ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2);
         ctx.fill();
+
+        // 金色彈反法球專屬脈衝提示環
+        if (orb.isParryOrb && !orb.reflected) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(orb.x, orb.y, r * (1.25 + 0.2 * Math.sin(time * 0.025)), 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
+      // 奧術揮手斬擊波
+      for (const sl of slashes) {
+        ctx.globalAlpha = Math.max(0, sl.life / sl.maxLife);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 14 * (sl.life / sl.maxLife);
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 28;
+        ctx.beginPath();
+        ctx.moveTo(sl.x1, sl.y1);
+        ctx.lineTo(sl.x2, sl.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5 * (sl.life / sl.maxLife);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
       for (const f of fireballs) {
-        const r = f.radius * (f.isMega ? 1.8 : 1.5);
+        const r = f.radius * (f.isMega ? 1.9 : 1.55);
         const grad = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, r);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.3, '#fef08a');
@@ -2504,9 +2984,9 @@
       for (const sw of shockwaves) {
         ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
         ctx.strokeStyle = sw.color;
-        ctx.lineWidth = 6 * (sw.life / sw.maxLife);
+        ctx.lineWidth = 7 * (sw.life / sw.maxLife);
         ctx.shadowColor = sw.color;
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 22;
         ctx.beginPath();
         ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
         ctx.stroke();
@@ -2525,9 +3005,9 @@
       for (const l of lightnings) {
         ctx.globalAlpha = Math.max(0, l.life / l.maxLife);
         ctx.strokeStyle = l.color;
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = 5;
         ctx.shadowColor = l.color;
-        ctx.shadowBlur = 22;
+        ctx.shadowBlur = 24;
         ctx.beginPath();
         for (const seg of l.segments) {
           ctx.moveTo(seg.x1, seg.y1);
@@ -2542,46 +3022,61 @@
         drawHandVisuals(time);
       }
 
-      // 浮動傷害文字
+      // 浮動文字與波次公告
       ctx.save();
       ctx.textAlign = 'center';
       for (const ft of floatingTexts) {
         ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
         ctx.font = `900 ${ft.size}px "Noto Sans TC", sans-serif`;
         ctx.fillStyle = ft.color;
-        ctx.shadowColor = 'rgba(0,0,0,0.85)';
-        ctx.shadowBlur = 6;
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 7;
         ctx.fillText(ft.text, ft.x, ft.y);
       }
 
-      // 波次橫幅公告
       if (state.waveBannerTimer > 0) {
         ctx.globalAlpha = Math.min(1, state.waveBannerTimer);
-        ctx.font = `900 ${Math.min(30, state.width * 0.055)}px "Noto Sans TC", sans-serif`;
+        ctx.font = `900 ${Math.min(32, state.width * 0.058)}px "Noto Sans TC", sans-serif`;
         ctx.fillStyle = state.wave === 10 || state.wave === 20 ? '#fda4af' : '#fde047';
         ctx.shadowColor = '#000';
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 14;
         ctx.fillText(state.waveBannerText, state.width / 2, state.height * 0.24);
       }
       ctx.restore();
 
-      // 全螢幕護盾 / 受傷 / 大招光暈
+      // 蓄力過載邊緣光暈
+      if (state.charge >= 55) {
+        const pulse = 0.16 + 0.1 * Math.sin(time * 0.018);
+        const cGrad = ctx.createRadialGradient(
+          state.width / 2, state.height / 2, state.width * 0.25,
+          state.width / 2, state.height / 2, Math.max(state.width, state.height) * 0.68
+        );
+        cGrad.addColorStop(0, 'rgba(250, 204, 21, 0)');
+        cGrad.addColorStop(1, `rgba(249, 115, 22, ${pulse})`);
+        ctx.fillStyle = cGrad;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+
       if (state.shieldActive) {
         const sGrad = ctx.createRadialGradient(
           state.width / 2, state.height / 2, state.width * 0.22,
           state.width / 2, state.height / 2, Math.max(state.width, state.height) * 0.65
         );
         sGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-        sGrad.addColorStop(1, 'rgba(56, 189, 248, 0.32)');
+        sGrad.addColorStop(1, 'rgba(56, 189, 248, 0.34)');
         ctx.fillStyle = sGrad;
         ctx.fillRect(0, 0, state.width, state.height);
       }
       if (state.damageFlash > 0) {
-        ctx.fillStyle = `rgba(225, 29, 72, ${state.damageFlash * 0.45})`;
+        ctx.fillStyle = `rgba(225, 29, 72, ${state.damageFlash * 0.48})`;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+      if (state.whiteFlash > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${state.whiteFlash * 0.42})`;
         ctx.fillRect(0, 0, state.width, state.height);
       }
       if (state.ultFlash > 0) {
-        ctx.fillStyle = `rgba(250, 204, 21, ${state.ultFlash * 0.35})`;
+        ctx.fillStyle = `rgba(250, 204, 21, ${state.ultFlash * 0.36})`;
         ctx.fillRect(0, 0, state.width, state.height);
       }
 
@@ -2597,8 +3092,41 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 12. 事件綁定 (鏡頭切換、開始、快捷鍵、觸控)
+    // 13. 事件綁定（左手元素按鈕、右手護盾/大招、觸控滑動斬擊、鏡頭切換）
     // ---------------------------------------------------------------------------
+    const elemBtns = {
+      fire: document.getElementById('elemFire'),
+      ice: document.getElementById('elemIce'),
+      lightning: document.getElementById('elemLightning'),
+      blackhole: document.getElementById('elemBlackhole')
+    };
+
+    function setActiveElement(el) {
+      state.activeElement = el;
+      Object.entries(elemBtns).forEach(([key, btn]) => {
+        btn.classList.toggle('active', key === el);
+      });
+      haptic(12);
+    }
+
+    Object.entries(elemBtns).forEach(([key, btn]) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        setActiveElement(key);
+      });
+    });
+
+    const btnHoldShield = document.getElementById('btnHoldShield');
+    btnHoldShield.addEventListener('pointerdown', (e) => { e.stopPropagation(); uiHoldShield = true; haptic(15); });
+    btnHoldShield.addEventListener('pointerup', (e) => { e.stopPropagation(); uiHoldShield = false; });
+    btnHoldShield.addEventListener('pointerleave', () => { uiHoldShield = false; });
+    btnHoldShield.addEventListener('pointercancel', () => { uiHoldShield = false; });
+
+    btnCastUltEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      castUltimate();
+    });
+
     const selectRearCamBtn = document.getElementById('selectRearCam');
     const selectFrontCamBtn = document.getElementById('selectFrontCam');
 
@@ -2621,73 +3149,68 @@
       initCameraAndHands(true);
     });
 
-    document.getElementById('startArBtn').addEventListener('click', () => {
-      sfx.init();
-      initCameraAndHands(false);
-    });
-
-    document.getElementById('startFallbackBtn').addEventListener('click', () => startGame('fallback'));
-    document.getElementById('restartBtn').addEventListener('click', () => startGame(state.mode));
-    document.getElementById('backToMenuBtn').addEventListener('click', () => {
-      gameOverScreenEl.classList.add('hidden');
-      startScreenEl.classList.remove('hidden');
-    });
-
-    document.getElementById('menuBtn').addEventListener('click', () => {
-      state.running = false;
-      sfx.stopBeam();
-      hudEl.classList.add('hidden');
-      fallbackControlsEl.classList.add('hidden');
-      upgradeScreenEl.classList.add('hidden');
-      startScreenEl.classList.remove('hidden');
+    vibeBtnEl.addEventListener('click', () => {
+      hapticsEnabled = !hapticsEnabled;
+      vibeBtnEl.textContent = hapticsEnabled ? '📳' : '📴';
+      if (hapticsEnabled) haptic(25);
     });
 
     muteBtnEl.addEventListener('click', () => {
       muteBtnEl.textContent = sfx.toggleMute() ? '🔇' : '🔊';
     });
 
-    hudUltBtnEl.addEventListener('click', () => castUltimate());
+    document.getElementById('startArBtn').addEventListener('click', () => {
+      sfx.init();
+      initCameraAndHands(false);
+    });
+    document.getElementById('startFallbackBtn').addEventListener('click', () => startGame('fallback'));
+    document.getElementById('restartBtn').addEventListener('click', () => startGame(state.mode));
+    document.getElementById('backToMenuBtn').addEventListener('click', () => {
+      gameOverScreenEl.classList.add('hidden');
+      startScreenEl.classList.remove('hidden');
+    });
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      state.running = false;
+      sfx.stopBeam();
+      hudEl.classList.add('hidden');
+      bottomDeckEl.classList.add('hidden');
+      upgradeScreenEl.classList.add('hidden');
+      startScreenEl.classList.remove('hidden');
+    });
 
-    // 免鏡頭模式快捷按鈕
-    const modeButtons = {
-      fire: document.getElementById('btnModeFire'),
-      beam: document.getElementById('btnModeBeam'),
-      lightning: document.getElementById('btnModeLightning'),
-      blackhole: document.getElementById('btnModeBlackhole')
-    };
-
-    function setFallbackMode(m) {
-      pointer.mode = m;
-      Object.entries(modeButtons).forEach(([key, btn]) => {
-        btn.className = key === m
-          ? 'px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-purple-600/90 border border-amber-300 text-white cursor-pointer'
-          : 'px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800/80 border border-slate-600/60 text-slate-200 cursor-pointer';
-      });
-    }
-
-    modeButtons.fire.addEventListener('click', () => setFallbackMode('fire'));
-    modeButtons.beam.addEventListener('click', () => setFallbackMode('beam'));
-    modeButtons.lightning.addEventListener('click', () => setFallbackMode('lightning'));
-    modeButtons.blackhole.addEventListener('click', () => setFallbackMode('blackhole'));
-
-    const btnShield = document.getElementById('btnModeShield');
-    btnShield.addEventListener('pointerdown', () => { keys.space = true; });
-    btnShield.addEventListener('pointerup', () => { keys.space = false; });
-    btnShield.addEventListener('pointerleave', () => { keys.space = false; });
-    document.getElementById('btnModeUlt').addEventListener('click', () => castUltimate());
-
+    // 畫布觸控／滑鼠（快速滑動觸發奧術斬擊與彈反！）
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
-    canvas.addEventListener('pointerdown', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.down = true; });
+    canvas.addEventListener('pointerdown', (e) => {
+      pointer.x = pointer.lastX = e.clientX;
+      pointer.y = pointer.lastY = e.clientY;
+      pointer.down = true;
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const nx = e.clientX;
+      const ny = e.clientY;
+      if (pointer.down && state.running && !state.pausedForUpgrade) {
+        const dist = Math.hypot(nx - pointer.lastX, ny - pointer.lastY);
+        if (dist > 58) {
+          castArcaneSlash(pointer.lastX, pointer.lastY, nx, ny);
+          pointer.lastX = nx;
+          pointer.lastY = ny;
+        }
+      } else {
+        pointer.lastX = nx;
+        pointer.lastY = ny;
+      }
+      pointer.x = nx;
+      pointer.y = ny;
+    });
     window.addEventListener('pointerup', () => { pointer.down = false; });
 
     window.addEventListener('keydown', (e) => {
       if (!state.running || state.pausedForUpgrade) return;
       if (e.code === 'Space') { e.preventDefault(); keys.space = true; }
-      else if (e.key === '1') setFallbackMode('fire');
-      else if (e.key === '2') setFallbackMode('beam');
-      else if (e.key === '3') setFallbackMode('lightning');
-      else if (e.key === '4') setFallbackMode('blackhole');
+      else if (e.key === '1') setActiveElement('fire');
+      else if (e.key === '2') setActiveElement('ice');
+      else if (e.key === '3') setActiveElement('lightning');
+      else if (e.key === '4') setActiveElement('blackhole');
       else if (e.key === 'e' || e.key === 'E') castUltimate();
     });
     window.addEventListener('keyup', (e) => {
